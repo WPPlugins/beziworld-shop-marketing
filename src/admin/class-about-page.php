@@ -82,9 +82,8 @@ final class AboutPage
         /* translators: %s: plugin name. */
         $transfer_title = sprintf( __( 'Support for %s', 'beziworld-shop-marketing' ), self::PLUGIN_NAME );
 
-        echo '<div class="wrap bwsm-about">';
-        echo '<h1>' . esc_html__( 'About the author', 'beziworld-shop-marketing' ) . '</h1>';
-        echo '<p class="bwsm-about-lead">' . esc_html(
+        AdminShell::open( self::PAGE_SLUG, __( 'About the author', 'beziworld-shop-marketing' ), 'bwsm-about' );
+        echo '<p class="bw-card__lead bwsm-about-lead">' . esc_html(
             sprintf(
                 /* translators: %s: plugin name. */
                 __( '%s is designed, built and maintained by Beziworld, a software studio from Poland.', 'beziworld-shop-marketing' ),
@@ -94,8 +93,8 @@ final class AboutPage
 
         echo '<div class="bwsm-about-grid">';
 
-        echo '<section class="bwsm-about-card">';
-        echo '<h2>' . esc_html__( 'Author', 'beziworld-shop-marketing' ) . '</h2>';
+        echo '<section class="bw-card bwsm-about-card">';
+        echo '<h2 class="bw-card__title">' . esc_html__( 'Author', 'beziworld-shop-marketing' ) . '</h2>';
         echo '<address>';
         echo '<strong>' . esc_html( self::RECIPIENT ) . '</strong><br>';
         echo esc_html( 'Mucharz 243, 34-106 Mucharz' ) . '<br>';
@@ -103,19 +102,19 @@ final class AboutPage
         echo '<a href="' . esc_url( 'mailto:' . self::EMAIL ) . '">' . esc_html( self::EMAIL ) . '</a>';
         echo '</address>';
         echo '<p class="bwsm-about-links">';
-        echo '<a class="button" href="' . esc_url( self::SITE_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Visit beziworld.eu', 'beziworld-shop-marketing' ) . '</a> ';
-        echo '<a class="button" href="' . esc_url( self::PORTFOLIO_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Plugin page', 'beziworld-shop-marketing' ) . '</a>';
+        echo '<a class="bw-btn" href="' . esc_url( self::SITE_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Visit beziworld.eu', 'beziworld-shop-marketing' ) . '</a> ';
+        echo '<a class="bw-btn" href="' . esc_url( self::PORTFOLIO_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Plugin page', 'beziworld-shop-marketing' ) . '</a>';
         echo '</p>';
         echo '</section>';
 
-        echo '<section class="bwsm-about-card">';
-        echo '<h2>' . esc_html__( 'Support the development', 'beziworld-shop-marketing' ) . '</h2>';
+        echo '<section class="bw-card bwsm-about-card">';
+        echo '<h2 class="bw-card__title">' . esc_html__( 'Support the development', 'beziworld-shop-marketing' ) . '</h2>';
         echo '<p>' . esc_html__( 'The plugin is free and stays free. If it saves you time, you can support its further development with a voluntary bank transfer. It is entirely optional and does not unlock any features.', 'beziworld-shop-marketing' ) . '</p>';
         echo '<dl class="bwsm-about-bank">';
         echo '<dt>' . esc_html__( 'Recipient', 'beziworld-shop-marketing' ) . '</dt><dd>' . esc_html( self::RECIPIENT ) . '</dd>';
         echo '<dt>' . esc_html__( 'Account number', 'beziworld-shop-marketing' ) . '</dt>';
         echo '<dd><code class="bwsm-about-account">' . esc_html( self::ACCOUNT ) . '</code> ';
-        echo '<button type="button" class="button button-small bwsm-about-copy" hidden data-copy="' . esc_attr( str_replace( ' ', '', self::ACCOUNT ) ) . '" data-done="' . esc_attr__( 'Copied', 'beziworld-shop-marketing' ) . '">' . esc_html__( 'Copy', 'beziworld-shop-marketing' ) . '</button></dd>';
+        echo '<button type="button" class="bw-btn bw-btn--sm bwsm-about-copy" hidden data-copy="' . esc_attr( str_replace( ' ', '', self::ACCOUNT ) ) . '" data-done="' . esc_attr__( 'Copied', 'beziworld-shop-marketing' ) . '">' . esc_html__( 'Copy', 'beziworld-shop-marketing' ) . '</button></dd>';
         echo '<dt>' . esc_html__( 'IBAN / SWIFT (transfers from abroad)', 'beziworld-shop-marketing' ) . '</dt><dd><code>' . esc_html( self::IBAN ) . '</code> · <code>' . esc_html( self::SWIFT ) . '</code></dd>';
         echo '<dt>' . esc_html__( 'Transfer title', 'beziworld-shop-marketing' ) . '</dt><dd>' . esc_html( $transfer_title ) . '</dd>';
         echo '</dl>';
@@ -123,7 +122,7 @@ final class AboutPage
         echo '</section>';
 
         echo '</div>';
-        echo '</div>';
+        AdminShell::close();
     }
 
     /**
@@ -136,14 +135,13 @@ final class AboutPage
         wp_enqueue_style( 'bwsm-about' );
         wp_add_inline_style(
             'bwsm-about',
-            '.bwsm-about-lead{font-size:14px;max-width:760px}'
-            . '.bwsm-about-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;max-width:1100px;margin-top:16px}'
-            . '.bwsm-about-card{background:#fff;border:1px solid #c3c4c7;border-radius:4px;padding:16px 20px;box-shadow:0 1px 1px rgba(0,0,0,.04)}'
-            . '.bwsm-about-card h2{margin-top:0;font-size:16px}'
-            . '.bwsm-about-card address{font-style:normal;line-height:1.8}'
-            . '.bwsm-about-links .button{margin:4px 4px 0 0}'
-            . '.bwsm-about-bank{display:grid;grid-template-columns:max-content 1fr;gap:8px 16px;margin:12px 0}'
-            . '.bwsm-about-bank dt{font-weight:600}'
+            '.bwsm-about-lead{margin:0}'
+            . '.bwsm-about-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}'
+            . '.bwsm-about-card h2{margin:0 0 12px}'
+            . '.bwsm-about-card address{font-style:normal;line-height:1.8;color:var(--bw-ink)}'
+            . '.bwsm-about-links{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}'
+            . '.bwsm-about-card .bwsm-about-bank{display:grid;grid-template-columns:max-content 1fr;gap:8px 16px;margin:12px 0}'
+            . '.bwsm-about-bank dt{font-weight:600;color:var(--bw-muted)}'
             . '.bwsm-about-bank dd{margin:0}'
             . '.bwsm-about-account{font-size:14px;letter-spacing:.03em}'
         );

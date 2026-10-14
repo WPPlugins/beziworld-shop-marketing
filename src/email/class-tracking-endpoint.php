@@ -30,6 +30,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * - unsub: GET shows a confirmation button, POST (the button or a mail
  *          provider's RFC 8058 one-click request) unsubscribes the address
  *          and cancels its pending runs.
+ *
+ * Opens and clicks are not recorded for HEAD requests and for user agents of
+ * crawlers and of the link scanners mail security gateways run on every
+ * incoming message; those requests still get the pixel or the redirect.
  */
 final class TrackingEndpoint
 {
@@ -39,6 +43,47 @@ final class TrackingEndpoint
 
     private const QUERY_ACTION = 'bwsm';
     private const QUERY_TOKEN  = 'bwsm_d';
+
+    /**
+     * Case-insensitive user agent fragments of automated clients.
+     *
+     * Mail proxies that fetch images on behalf of a reader (for example
+     * GoogleImageProxy) are deliberately absent: their requests are real opens.
+     */
+    private const BOT_AGENTS = [
+        'bot',
+        'crawler',
+        'spider',
+        'slurp',
+        'scanner',
+        'preview',
+        'headless',
+        'phantomjs',
+        'python-requests',
+        'python-urllib',
+        'go-http-client',
+        'curl/',
+        'wget/',
+        'libwww-perl',
+        'java/',
+        'okhttp',
+        'axios/',
+        'barracuda',
+        'proofpoint',
+        'mimecast',
+        'messagelabs',
+        'symantec',
+        'trendmicro',
+        'forcepoint',
+        'sophos',
+        'fortinet',
+        'safelinks',
+        'urldefense',
+        'appriver',
+        'facebookexternalhit',
+        'linkexpanding',
+        'skypeuripreview',
+    ];
 
     private EventRepository $events;
 
@@ -112,9 +157,42 @@ final class TrackingEndpoint
         }
     }
 
+    /**
+     * Whether the current request comes from an automated client.
+     *
+     * HEAD requests never come from a person opening an email or following a
+     * link; they are typical of link scanners checking a URL. An empty user
+     * agent or one matching BOT_AGENTS is treated as automated as well.
+     */
+    public static function is_automated_request(): bool
+    {
+        $method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET';
+        $agent  = isset( $_SERVER['HTTP_USER_AGENT'] ) ? strtolower( sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) ) : '';
+
+        $automated = 'HEAD' === $method || '' === $agent;
+
+        if ( ! $automated ) {
+            foreach ( self::BOT_AGENTS as $fragment ) {
+                if ( false !== strpos( $agent, $fragment ) ) {
+                    $automated = true;
+                    break;
+                }
+            }
+        }
+
+        /**
+         * Filters whether an open or click request is ignored as automated.
+         *
+         * @param bool   $automated Whether the request is treated as automated.
+         * @param string $agent     Lower-cased user agent.
+         * @param string $method    HTTP method.
+         */
+        return (bool) apply_filters( 'bwsm_is_automated_request', $automated, $agent, $method );
+    }
+
     private function open( int $flow_id, int $run_id, string $node_id ): void
     {
-        if ( ! $this->events->exists( $run_id, $node_id, EventRepository::TYPE_OPEN ) ) {
+        if ( ! self::is_automated_request() && ! $this->events->exists( $run_id, $node_id, EventRepository::TYPE_OPEN ) ) {
             $this->events->record( $flow_id, $run_id, $node_id, EventRepository::TYPE_OPEN );
         }
 
@@ -134,7 +212,9 @@ final class TrackingEndpoint
             exit;
         }
 
-        $this->events->record( $flow_id, $run_id, $node_id, EventRepository::TYPE_CLICK, $url );
+        if ( ! self::is_automated_request() ) {
+            $this->events->record( $flow_id, $run_id, $node_id, EventRepository::TYPE_CLICK, $url );
+        }
 
         // The destination is covered by the signature, so it cannot be swapped for another host.
         wp_redirect( $url ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- Signed destination chosen by the shop owner in the email.

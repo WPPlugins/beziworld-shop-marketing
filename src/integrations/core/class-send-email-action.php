@@ -19,9 +19,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Sends a templated email through {@see Mailer}.
  *
- * Marketing emails (the default) respect the unsubscribe list and carry an
- * unsubscribe link. Untick "Marketing email" only for messages that are not
- * marketing, such as a notification to the shop owner.
+ * Marketing emails (the default) respect the unsubscribe list and the
+ * marketing consent setting, and carry an unsubscribe link. Untick "Marketing
+ * email" only for messages that are not marketing, such as a notification to
+ * the shop owner.
+ *
+ * When delivery fails, the step asks the runner for a retry.
  */
 final class SendEmailAction implements Action
 {
@@ -85,6 +88,7 @@ final class SendEmailAction implements Action
             [
                 'key'     => 'marketing',
                 'label'   => __( 'Marketing email (unsubscribe link, skipped for unsubscribed addresses)', 'beziworld-shop-marketing' ),
+                'help'    => __( 'Untick only for messages that are not marketing, such as a notification to the shop. Such messages are also sent without marketing consent.', 'beziworld-shop-marketing' ),
                 'type'    => 'checkbox',
                 'default' => true,
             ],
@@ -95,7 +99,7 @@ final class SendEmailAction implements Action
     {
         $body = wp_kses_post( (string) ( $config['body'] ?? '' ) );
 
-        return $this->mailer->send(
+        $result = $this->mailer->send(
             (string) ( $config['to'] ?? '' ),
             sanitize_text_field( (string) ( $config['subject'] ?? '' ) ),
             sanitize_text_field( (string) ( $config['heading'] ?? '' ) ),
@@ -103,6 +107,12 @@ final class SendEmailAction implements Action
             $meta,
             ! array_key_exists( 'marketing', $config ) || ! empty( $config['marketing'] )
         );
+
+        if ( empty( $result['sent'] ) && 'mail_failed' === ( $result['reason'] ?? '' ) ) {
+            $result['_retry'] = true;
+        }
+
+        return $result;
     }
 
     public function fields(): array

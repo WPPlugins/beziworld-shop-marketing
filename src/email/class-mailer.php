@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Beziworld\ShopMarketing\Email;
 
+use Beziworld\ShopMarketing\Integrations\Woocommerce\CartAbandonedTrigger;
+use Beziworld\ShopMarketing\Integrations\Woocommerce\WoocommerceIntegration;
 use Beziworld\ShopMarketing\Repositories\EventRepository;
 use Beziworld\ShopMarketing\Repositories\SuppressionRepository;
 use Beziworld\ShopMarketing\Settings;
@@ -23,13 +25,45 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Every email is wrapped in the WooCommerce email template when WooCommerce is
  * active (so it matches the shop's order emails) or in a simple built-in
  * template otherwise. Marketing emails are skipped for addresses on the
- * unsubscribe list and carry an unsubscribe link plus the List-Unsubscribe
+ * unsubscribe list and, while the consent setting is on, for runs started by
+ * a trigger that requires consent (abandoned carts and orders) without a
+ * recorded "yes". They carry an unsubscribe link plus the List-Unsubscribe
  * headers mail providers use for their one-click button. Links are rewritten
  * through a signed click-tracking redirect when click tracking is on; an open
  * pixel is added only when open tracking is explicitly enabled.
+ *
+ * Sending is at most once per run step. A "sending" marker is recorded before
+ * wp_mail() is called and a "sent" event after it succeeded. A repeated
+ * execution of the same step (for example after a crashed worker's claim was
+ * released) reports a recorded send as sent, and skips the step when only the
+ * marker exists, because the email may already have left. A send that failed
+ * removes its marker, so a retry can send.
  */
 final class Mailer
 {
+    /**
+     * Filter extending the trigger keys whose runs need marketing consent.
+     */
+    public const CONSENT_TRIGGERS_FILTER = 'bwsm_consent_required_triggers';
+
+    /**
+     * Filter deciding whether a run whose trigger recorded no consent value
+     * at all (runs started before the value existed) counts as consented.
+     */
+    public const MISSING_CONSENT_FILTER = 'bwsm_missing_consent_counts_as_given';
+
+    /**
+     * Trigger keys whose runs always need marketing consent: the abandoned
+     * cart and order triggers. The list is fixed here, so the gate stays
+     * closed even while WooCommerce is inactive; the filter can only add keys.
+     */
+    private const CONSENT_TRIGGERS = [
+        CartAbandonedTrigger::KEY,
+        WoocommerceIntegration::ORDER_PLACED,
+        WoocommerceIntegration::ORDER_PAID,
+        WoocommerceIntegration::ORDER_COMPLETED,
+    ];
+
     private SuppressionRepository $suppressions;
 
     private EventRepository $events;
@@ -41,7 +75,8 @@ final class Mailer
     }
 
     /**
-     * @param array<string, int|string> $meta flow_id, run_id, node_id of the sending step.
+     * @param array<string, int|string> $meta flow_id, run_id, node_id of the sending step, and
+     *                                        optionally trigger_key and consent of the run.
      * @return array<string, mixed> sent (bool), to, and reason when not sent.
      */
     public function send( string $to, string $subject, string $heading, string $body, array $meta, bool $marketing = true ): array
@@ -63,9 +98,35 @@ final class Mailer
             ];
         }
 
+        if ( $marketing && ! self::consent_given( $meta ) ) {
+            return [
+                'sent'   => false,
+                'to'     => $to,
+                'reason' => 'no_consent',
+            ];
+        }
+
         $flow_id = (int) ( $meta['flow_id'] ?? 0 );
         $run_id  = (int) ( $meta['run_id'] ?? 0 );
         $node_id = (string) ( $meta['node_id'] ?? '' );
+
+        $tracked = $run_id > 0 && '' !== $node_id;
+
+        if ( $tracked && $this->events->exists( $run_id, $node_id, EventRepository::TYPE_SENT ) ) {
+            return [
+                'sent'      => true,
+                'to'        => $to,
+                'duplicate' => true,
+            ];
+        }
+
+        if ( $tracked && $this->events->exists( $run_id, $node_id, EventRepository::TYPE_SENDING ) ) {
+            return [
+                'sent'   => false,
+                'to'     => $to,
+                'reason' => 'possible_duplicate',
+            ];
+        }
 
         $unsubscribe_url = $marketing ? TrackingEndpoint::url(
             TrackingEndpoint::UNSUBSCRIBE,
@@ -112,10 +173,26 @@ final class Mailer
             $headers[] = 'List-Unsubscribe-Post: List-Unsubscribe=One-Click';
         }
 
+        $error    = '';
+        $listener = static function ( $wp_error ) use ( &$error ): void {
+            if ( $wp_error instanceof \WP_Error ) {
+                $error = $wp_error->get_error_message();
+            }
+        };
+
+        if ( $tracked ) {
+            $this->events->record( $flow_id, $run_id, $node_id, EventRepository::TYPE_SENDING );
+        }
+
+        add_action( 'wp_mail_failed', $listener );
         $sent = (bool) wp_mail( $to, wp_specialchars_decode( $subject, ENT_QUOTES ), $html, $headers );
+        remove_action( 'wp_mail_failed', $listener );
 
         if ( $sent ) {
             $this->events->record( $flow_id, $run_id, $node_id, EventRepository::TYPE_SENT );
+        } elseif ( $tracked ) {
+            // Delivery definitely failed; a retry of this step may send again.
+            $this->events->delete_for_step( $run_id, $node_id, EventRepository::TYPE_SENDING );
         }
 
         return $sent
@@ -127,7 +204,58 @@ final class Mailer
                 'sent'   => false,
                 'to'     => $to,
                 'reason' => 'mail_failed',
+                'error'  => $error,
             ];
+    }
+
+    /**
+     * Whether a marketing email of a run may be sent under the consent setting.
+     *
+     * Consent is required only while the "consent_required" setting is on and
+     * only for runs started by a trigger in CONSENT_TRIGGERS or added by the
+     * {@see self::CONSENT_TRIGGERS_FILTER} filter. Such a run may send
+     * marketing email only when its trigger recorded the consent value "yes".
+     *
+     * When the trigger recorded no value at all (runs started before the value
+     * existed), abandoned cart runs count as consented, because a cart was only
+     * ever saved after the shopper ticked the consent checkbox; any other run
+     * has no consent. The {@see self::MISSING_CONSENT_FILTER} filter can change
+     * that decision.
+     *
+     * @param array<string, int|string> $meta trigger_key and consent of the run.
+     */
+    public static function consent_given( array $meta ): bool
+    {
+        if ( ! Settings::get( 'consent_required' ) ) {
+            return true;
+        }
+
+        $trigger_key = (string) ( $meta['trigger_key'] ?? '' );
+
+        /**
+         * Filters the trigger keys whose runs send marketing email only with consent.
+         *
+         * @param array<int, string> $keys Trigger keys.
+         */
+        $gated = array_merge( self::CONSENT_TRIGGERS, (array) apply_filters( self::CONSENT_TRIGGERS_FILTER, [] ) );
+
+        if ( '' === $trigger_key || ! in_array( $trigger_key, $gated, true ) ) {
+            return true;
+        }
+
+        $consent = (string) ( $meta['consent'] ?? '' );
+
+        if ( '' === $consent ) {
+            /**
+             * Filters whether a run without a recorded consent value counts as consented.
+             *
+             * @param bool   $given       True for the abandoned cart trigger, false otherwise.
+             * @param string $trigger_key Trigger that started the run.
+             */
+            return (bool) apply_filters( self::MISSING_CONSENT_FILTER, CartAbandonedTrigger::KEY === $trigger_key, $trigger_key );
+        }
+
+        return 'yes' === $consent;
     }
 
     /**

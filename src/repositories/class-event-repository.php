@@ -27,6 +27,12 @@ final class EventRepository extends Repository
     public const TYPE_UNSUBSCRIBE = 'unsubscribe';
     public const TYPE_CONVERSION  = 'conversion';
 
+    /**
+     * Marker recorded right before an email is handed to wp_mail(); not a
+     * statistic. See the mailer's at-most-once sending.
+     */
+    public const TYPE_SENDING = 'sending';
+
     protected const TABLE = 'bwsm_events';
 
     protected function schema(): string
@@ -75,6 +81,38 @@ KEY created_at (created_at)";
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table read served by the run_id index.
         return (bool) $wpdb->get_var(
             $wpdb->prepare( 'SELECT 1 FROM %i WHERE run_id = %d AND node_id = %s AND type = %s LIMIT 1', $this->table(), $run_id, $node_id, $type )
+        );
+    }
+
+    /**
+     * Delete the events of a type recorded for a run step.
+     */
+    public function delete_for_step( int $run_id, string $node_id, string $type ): void
+    {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table delete.
+        $wpdb->delete(
+            $this->table(),
+            [
+                'run_id'  => $run_id,
+                'node_id' => substr( $node_id, 0, 64 ),
+                'type'    => $type,
+            ],
+            [ '%d', '%s', '%s' ]
+        );
+    }
+
+    /**
+     * Whether an event of a type was recorded for any step of a run.
+     */
+    public function exists_for_run( int $run_id, string $type ): bool
+    {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table read served by the run_id index.
+        return (bool) $wpdb->get_var(
+            $wpdb->prepare( 'SELECT 1 FROM %i WHERE run_id = %d AND type = %s LIMIT 1', $this->table(), $run_id, $type )
         );
     }
 

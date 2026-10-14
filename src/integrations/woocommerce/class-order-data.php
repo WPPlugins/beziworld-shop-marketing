@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Beziworld\ShopMarketing\Integrations\Woocommerce;
 
+use Beziworld\ShopMarketing\Settings;
 use WC_Order;
 use WC_Product;
 
@@ -21,11 +22,24 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Fields ending in "_html" contain markup built here from escaped values; the
  * token engine inserts them into email bodies as HTML.
+ *
+ * The shopper's marketing consent is stored on the order together with proof:
+ * when the choice was recorded (UTC), the checkbox label shown at that moment
+ * and the checkout it came from.
  */
 final class OrderData
 {
-    public const CONSENT_FIELD = 'beziworld-shop-marketing/consent';
-    public const CONSENT_META  = '_bwsm_marketing_consent';
+    public const CONSENT_FIELD       = 'beziworld-shop-marketing/consent';
+    public const CONSENT_META        = '_bwsm_marketing_consent';
+    public const CONSENT_AT_META     = '_bwsm_marketing_consent_at';
+    public const CONSENT_LABEL_META  = '_bwsm_marketing_consent_label';
+    public const CONSENT_SOURCE_META = '_bwsm_marketing_consent_source';
+
+    /**
+     * Consent sources: the block checkout and the classic (shortcode) checkout.
+     */
+    public const SOURCE_BLOCK   = 'checkout_block';
+    public const SOURCE_CLASSIC = 'checkout_classic';
 
     /**
      * Fields of an order trigger.
@@ -68,6 +82,7 @@ final class OrderData
             'order_url'         => (string) $order->get_view_order_url(),
             'billing_country'   => (string) $order->get_billing_country(),
             'marketing_consent' => self::order_consent( $order ),
+            'locale'            => self::customer_locale( (int) $order->get_customer_id() ),
         ];
     }
 
@@ -93,19 +108,45 @@ final class OrderData
         }
 
         return [
-            'cart_id'       => (int) $cart->id,
-            'email'         => (string) $cart->email,
-            'first_name'    => (string) $cart->first_name,
-            'greeting'      => self::greeting( (string) $cart->first_name ),
-            'customer_id'   => (int) $cart->user_id,
-            'cart_total'    => self::money( (float) $cart->total, (string) $cart->currency ),
-            'cart_total_raw' => (float) $cart->total,
-            'currency'      => (string) $cart->currency,
-            'item_count'    => $count,
-            'product_names' => implode( ', ', $names ),
-            'items_html'    => self::cart_items_html( $items, (string) $cart->currency ),
-            'restore_url'   => $restore_url,
+            'cart_id'           => (int) $cart->id,
+            'email'             => (string) $cart->email,
+            'first_name'        => (string) $cart->first_name,
+            'greeting'          => self::greeting( (string) $cart->first_name ),
+            'customer_id'       => (int) $cart->user_id,
+            'cart_total'        => self::money( (float) $cart->total, (string) $cart->currency ),
+            'cart_total_raw'    => (float) $cart->total,
+            'currency'          => (string) $cart->currency,
+            'item_count'        => $count,
+            'product_names'     => implode( ', ', $names ),
+            'items_html'        => self::cart_items_html( $items, (string) $cart->currency ),
+            'restore_url'       => $restore_url,
+            'marketing_consent' => empty( $cart->consent ) ? 'no' : 'yes',
+            'locale'            => (string) ( $cart->locale ?? '' ),
         ];
+    }
+
+    /**
+     * Store the shopper's consent choice on an order, with proof.
+     *
+     * The order is not saved here; the caller saves it.
+     *
+     * @param string $source One of the SOURCE_* constants.
+     */
+    public static function record_consent( WC_Order $order, bool $consent, string $source ): void
+    {
+        $order->update_meta_data( self::CONSENT_META, $consent ? 'yes' : 'no' );
+        $order->update_meta_data( self::CONSENT_AT_META, gmdate( 'Y-m-d H:i:s' ) );
+        $order->update_meta_data( self::CONSENT_LABEL_META, Settings::consent_label() );
+        $order->update_meta_data( self::CONSENT_SOURCE_META, $source );
+    }
+
+    /**
+     * The language a registered customer chose in their profile, or an empty
+     * string for guests and customers who use the site language.
+     */
+    public static function customer_locale( int $user_id ): string
+    {
+        return $user_id > 0 ? (string) get_user_meta( $user_id, 'locale', true ) : '';
     }
 
     /**

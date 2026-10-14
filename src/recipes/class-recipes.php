@@ -124,7 +124,7 @@ final class Recipes
                                         __( 'Use the code {{steps.coupon.coupon_code}} to get 10% off your order. It is valid until {{steps.coupon.expires}} and can be used once.', 'beziworld-shop-marketing' ),
                                     ]
                                 ) . "{{trigger.items_html}}\n"
-                                    . self::button( '{{trigger.restore_url}}', __( 'Complete your order', 'beziworld-shop-marketing' ) ),
+                                    . self::button( '{{steps.coupon.restore_url}}', __( 'Complete your order', 'beziworld-shop-marketing' ) ),
                                 'marketing' => true,
                             ],
                             'next'   => '',

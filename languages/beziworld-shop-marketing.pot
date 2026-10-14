@@ -4,19 +4,18 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Beziworld - Shop Marketing 0.3.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/beziworld-shop-marketing\n"
+"POT-Creation-Date: 2026-10-11T13:21:09+02:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-11T13:21:09+02:00\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: beziworld-shop-marketing\n"
+"X-Generator: WP-CLI 2.12.0\n"
 
 #. Plugin Name of the plugin
-#: beziworld-shop-marketing.php
-#: src/privacy/class-privacy.php:211
+#: beziworld-shop-marketing.php src/privacy/class-privacy.php:211
 msgid "Beziworld - Shop Marketing"
 msgstr ""
 
@@ -27,7 +26,10 @@ msgstr ""
 
 #. Description of the plugin
 #: beziworld-shop-marketing.php
-msgid "Marketing automation for WooCommerce and WordPress: a visual flow editor, abandoned cart recovery, review requests and branded emails with unsubscribe links and per-flow statistics. Free and self-hosted."
+msgid ""
+"Marketing automation for WooCommerce and WordPress: a visual flow editor, "
+"abandoned cart recovery, review requests and branded emails with unsubscribe"
+" links and per-flow statistics. Free and self-hosted."
 msgstr ""
 
 #. Author of the plugin
@@ -40,15 +42,12 @@ msgstr ""
 msgid "https://beziworld.eu/"
 msgstr ""
 
-#: src/admin/class-about-page.php:45
-#: src/admin/class-about-page.php:46
-#: src/admin/class-about-page.php:68
-#: src/admin/class-about-page.php:86
+#: src/admin/class-about-page.php:45 src/admin/class-about-page.php:46
+#: src/admin/class-about-page.php:68 src/admin/class-about-page.php:86
 msgid "About the author"
 msgstr ""
 
-#: src/admin/class-about-page.php:77
-#: src/admin/class-admin-menu.php:122
+#: src/admin/class-about-page.php:77 src/admin/class-admin-menu.php:122
 #: src/admin/class-settings-page.php:74
 msgid "You do not have permission to view this page."
 msgstr ""
@@ -62,7 +61,9 @@ msgstr ""
 #. translators: %s: plugin name.
 #: src/admin/class-about-page.php:90
 #, php-format
-msgid "%s is designed, built and maintained by Beziworld, a software studio from Poland."
+msgid ""
+"%s is designed, built and maintained by Beziworld, a software studio from "
+"Poland."
 msgstr ""
 
 #: src/admin/class-about-page.php:98
@@ -82,7 +83,10 @@ msgid "Support the development"
 msgstr ""
 
 #: src/admin/class-about-page.php:113
-msgid "The plugin is free and stays free. If it saves you time, you can support its further development with a voluntary bank transfer. It is entirely optional and does not unlock any features."
+msgid ""
+"The plugin is free and stays free. If it saves you time, you can support its"
+" further development with a voluntary bank transfer. It is entirely optional"
+" and does not unlock any features."
 msgstr ""
 
 #: src/admin/class-about-page.php:115
@@ -112,19 +116,18 @@ msgid "Transfer title"
 msgstr ""
 
 #: src/admin/class-about-page.php:122
-msgid "Thank you. Every contribution goes into maintenance, compatibility updates and new features."
+msgid ""
+"Thank you. Every contribution goes into maintenance, compatibility updates "
+"and new features."
 msgstr ""
 
-#: src/admin/class-admin-menu.php:54
-#: src/admin/class-admin-menu.php:55
-#: src/admin/class-admin-menu.php:126
-#: src/privacy/class-privacy.php:65
+#: src/admin/class-admin-menu.php:54 src/admin/class-admin-menu.php:55
+#: src/admin/class-admin-menu.php:126 src/privacy/class-privacy.php:65
 #: src/privacy/class-privacy.php:79
 msgid "Shop Marketing"
 msgstr ""
 
-#: src/admin/class-admin-menu.php:65
-#: src/admin/class-admin-menu.php:66
+#: src/admin/class-admin-menu.php:65 src/admin/class-admin-menu.php:66
 #: src/admin/class-admin-menu.php:81
 msgid "Flows"
 msgstr ""
@@ -137,8 +140,7 @@ msgstr ""
 msgid "The flow editor needs JavaScript."
 msgstr ""
 
-#: src/admin/class-settings-page.php:47
-#: src/admin/class-settings-page.php:48
+#: src/admin/class-settings-page.php:47 src/admin/class-settings-page.php:48
 msgid "Settings"
 msgstr ""
 
@@ -147,7 +149,9 @@ msgid "Shop Marketing settings"
 msgstr ""
 
 #: src/admin/class-settings-page.php:84
-msgid "WP-Cron is disabled on this site. Make sure a system cron job calls wp-cron.php every minute, otherwise delays and reminders will not run on time."
+msgid ""
+"WP-Cron is disabled on this site. Make sure a system cron job calls wp-"
+"cron.php every minute, otherwise delays and reminders will not run on time."
 msgstr ""
 
 #: src/admin/class-settings-page.php:90
@@ -171,7 +175,10 @@ msgid "Consent checkbox label"
 msgstr ""
 
 #: src/admin/class-settings-page.php:100
-msgid "Shown at checkout under the email field while a flow uses a WooCommerce trigger. Carts are saved and follow-ups sent only to shoppers who tick it. Leave empty for the default text."
+msgid ""
+"Shown at checkout under the email field while a flow uses a WooCommerce "
+"trigger. Carts are saved and follow-ups sent only to shoppers who tick it. "
+"Leave empty for the default text."
 msgstr ""
 
 #: src/admin/class-settings-page.php:104
@@ -219,15 +226,17 @@ msgid "Count opens with a tracking pixel"
 msgstr ""
 
 #: src/admin/class-settings-page.php:128
-msgid "Off by default: open tracking is a privacy-sensitive technique and is unreliable because many mail apps block or preload images. Mention it in your privacy policy if you enable it."
+msgid ""
+"Off by default: open tracking is a privacy-sensitive technique and is "
+"unreliable because many mail apps block or preload images. Mention it in "
+"your privacy policy if you enable it."
 msgstr ""
 
 #: src/admin/class-settings-page.php:132
 msgid "Data retention"
 msgstr ""
 
-#: src/admin/class-settings-page.php:134
-#: src/privacy/class-privacy.php:97
+#: src/admin/class-settings-page.php:134 src/privacy/class-privacy.php:97
 msgid "Saved carts"
 msgstr ""
 
@@ -239,8 +248,7 @@ msgstr ""
 msgid "Finished runs and statistics"
 msgstr ""
 
-#: src/admin/class-settings-page.php:135
-#: src/admin/class-settings-page.php:136
+#: src/admin/class-settings-page.php:135 src/admin/class-settings-page.php:136
 msgid "0 keeps them indefinitely."
 msgstr ""
 
@@ -257,11 +265,15 @@ msgid "Plugin data"
 msgstr ""
 
 #: src/admin/class-settings-page.php:143
-msgid "Delete all flows, statistics, saved carts and the unsubscribe list when the plugin is deleted"
+msgid ""
+"Delete all flows, statistics, saved carts and the unsubscribe list when the "
+"plugin is deleted"
 msgstr ""
 
 #: src/admin/class-settings-page.php:144
-msgid "Off by default, so deleting and reinstalling the plugin keeps your flows. Deactivating never deletes data."
+msgid ""
+"Off by default, so deleting and reinstalling the plugin keeps your flows. "
+"Deactivating never deletes data."
 msgstr ""
 
 #. translators: %d: number of unsubscribed addresses.
@@ -279,11 +291,15 @@ msgstr ""
 #. translators: 1: required PHP version, 2: current PHP version.
 #: src/class-activator.php:32
 #, php-format
-msgid "Beziworld - Shop Marketing requires PHP %1$s or higher. You are running PHP %2$s."
+msgid ""
+"Beziworld - Shop Marketing requires PHP %1$s or higher. You are running PHP "
+"%2$s."
 msgstr ""
 
 #: src/class-settings.php:113
-msgid "Email me a reminder if I leave my cart, and follow-ups about my order. I can unsubscribe at any time."
+msgid ""
+"Email me a reminder if I leave my cart, and follow-ups about my order. I can"
+" unsubscribe at any time."
 msgstr ""
 
 #. translators: %s: the shop name.
@@ -292,8 +308,7 @@ msgstr ""
 msgid "You are receiving this email from %s."
 msgstr ""
 
-#: src/email/class-mailer.php:167
-#: src/email/class-tracking-endpoint.php:153
+#: src/email/class-mailer.php:167 src/email/class-tracking-endpoint.php:153
 #: src/email/class-tracking-endpoint.php:198
 msgid "Unsubscribe"
 msgstr ""
@@ -305,7 +320,9 @@ msgstr ""
 #. translators: 1: email address, 2: shop name.
 #: src/email/class-tracking-endpoint.php:178
 #, php-format
-msgid "%1$s will no longer receive marketing emails from %2$s. Emails about your orders are not affected."
+msgid ""
+"%1$s will no longer receive marketing emails from %2$s. Emails about your "
+"orders are not affected."
 msgstr ""
 
 #. translators: 1: email address, 2: shop name.
@@ -323,7 +340,9 @@ msgid "Post is published"
 msgstr ""
 
 #: src/integrations/core/class-post-published-trigger.php:36
-msgid "A post, page, product or other public content is published for the first time."
+msgid ""
+"A post, page, product or other public content is published for the first "
+"time."
 msgstr ""
 
 #: src/integrations/core/class-post-published-trigger.php:41
@@ -360,7 +379,9 @@ msgid "Send email"
 msgstr ""
 
 #: src/integrations/core/class-send-email-action.php:47
-msgid "Sends an email in the style of your shop emails, with an unsubscribe link for marketing messages."
+msgid ""
+"Sends an email in the style of your shop emails, with an unsubscribe link "
+"for marketing messages."
 msgstr ""
 
 #: src/integrations/core/class-send-email-action.php:52
@@ -395,7 +416,9 @@ msgid "Message"
 msgstr ""
 
 #: src/integrations/core/class-send-email-action.php:83
-msgid "Basic HTML is allowed. Values inserted with tokens are escaped, except tokens ending in _html."
+msgid ""
+"Basic HTML is allowed. Values inserted with tokens are escaped, except "
+"tokens ending in _html."
 msgstr ""
 
 #: src/integrations/core/class-send-email-action.php:87
@@ -403,8 +426,7 @@ msgid "Marketing email (unsubscribe link, skipped for unsubscribed addresses)"
 msgstr ""
 
 #: src/integrations/core/class-send-email-action.php:111
-#: assets/js/flow-editor.js:471
-#: assets/js/flow-editor.js:1485
+#: assets/js/flow-editor.js:471 assets/js/flow-editor.js:1485
 msgid "Sent"
 msgstr ""
 
@@ -417,12 +439,13 @@ msgid "Store a value"
 msgstr ""
 
 #: src/integrations/core/class-set-datastore-action.php:44
-msgid "Saves a value under a key, for example a flag that a customer already received an offer."
+msgid ""
+"Saves a value under a key, for example a flag that a customer already "
+"received an offer."
 msgstr ""
 
 #: src/integrations/core/class-set-datastore-action.php:49
-#: src/privacy/class-privacy.php:160
-#: assets/js/flow-editor.js:829
+#: src/privacy/class-privacy.php:160 assets/js/flow-editor.js:829
 msgid "Data"
 msgstr ""
 
@@ -489,7 +512,9 @@ msgid "Cart is abandoned"
 msgstr ""
 
 #: src/integrations/woocommerce/class-cart-abandoned-trigger.php:44
-msgid "A shopper entered an email at checkout and left without ordering. Placing an order stops the flow."
+msgid ""
+"A shopper entered an email at checkout and left without ordering. Placing an"
+" order stops the flow."
 msgstr ""
 
 #: src/integrations/woocommerce/class-cart-abandoned-trigger.php:49
@@ -545,7 +570,9 @@ msgid "Create a coupon"
 msgstr ""
 
 #: src/integrations/woocommerce/class-create-coupon-action.php:38
-msgid "Creates a unique, single-use discount code, for example to win back an abandoned cart."
+msgid ""
+"Creates a unique, single-use discount code, for example to win back an "
+"abandoned cart."
 msgstr ""
 
 #: src/integrations/woocommerce/class-create-coupon-action.php:51
@@ -684,8 +711,7 @@ msgstr ""
 msgid "Cart contents"
 msgstr ""
 
-#: src/privacy/class-privacy.php:113
-#: src/privacy/class-privacy.php:152
+#: src/privacy/class-privacy.php:113 src/privacy/class-privacy.php:152
 #: assets/js/flow-editor.js:1127
 msgid "Status"
 msgstr ""
@@ -710,25 +736,35 @@ msgstr ""
 msgid "Flow ID"
 msgstr ""
 
-#: src/privacy/class-privacy.php:156
-#: assets/js/flow-editor.js:1127
+#: src/privacy/class-privacy.php:156 assets/js/flow-editor.js:1127
 msgid "Started (UTC)"
 msgstr ""
 
 #: src/privacy/class-privacy.php:195
-msgid "The unsubscribe entry was kept so that no marketing emails are sent to this address again."
+msgid ""
+"The unsubscribe entry was kept so that no marketing emails are sent to this "
+"address again."
 msgstr ""
 
 #: src/privacy/class-privacy.php:207
-msgid "If you agree at checkout, we store your email address, first name and the contents of your cart so that we can remind you about a cart you left and send follow-up emails about your order, such as a request to review the products you bought. Every such email contains a link to unsubscribe."
+msgid ""
+"If you agree at checkout, we store your email address, first name and the "
+"contents of your cart so that we can remind you about a cart you left and "
+"send follow-up emails about your order, such as a request to review the "
+"products you bought. Every such email contains a link to unsubscribe."
 msgstr ""
 
 #: src/privacy/class-privacy.php:208
-msgid "Saved carts are deleted automatically after the retention period set by the shop. When you unsubscribe, we keep your email address on a suppression list so that we do not email you again."
+msgid ""
+"Saved carts are deleted automatically after the retention period set by the "
+"shop. When you unsubscribe, we keep your email address on a suppression list"
+" so that we do not email you again."
 msgstr ""
 
 #: src/privacy/class-privacy.php:209
-msgid "If enabled by the shop, our emails record when a link in them is clicked or when the email is opened, to measure which messages are useful."
+msgid ""
+"If enabled by the shop, our emails record when a link in them is clicked or "
+"when the email is opened, to measure which messages are useful."
 msgstr ""
 
 #: src/recipes/class-recipes.php:69
@@ -736,7 +772,10 @@ msgid "Abandoned cart recovery"
 msgstr ""
 
 #: src/recipes/class-recipes.php:70
-msgid "Two reminders after a shopper leaves the checkout: one after the configured idle time, a second a day later with a single-use 10% coupon. Stops as soon as the order is placed."
+msgid ""
+"Two reminders after a shopper leaves the checkout: one after the configured "
+"idle time, a second a day later with a single-use 10% coupon. Stops as soon "
+"as the order is placed."
 msgstr ""
 
 #: src/recipes/class-recipes.php:81
@@ -763,9 +802,12 @@ msgstr ""
 msgid "Still thinking it over?"
 msgstr ""
 
-#. translators: Keep the {{steps.coupon.coupon_code}} and {{steps.coupon.expires}} tokens unchanged.
+#. translators: Keep the {{steps.coupon.coupon_code}} and
+#. {{steps.coupon.expires}} tokens unchanged.
 #: src/recipes/class-recipes.php:124
-msgid "Use the code {{steps.coupon.coupon_code}} to get 10% off your order. It is valid until {{steps.coupon.expires}} and can be used once."
+msgid ""
+"Use the code {{steps.coupon.coupon_code}} to get 10% off your order. It is "
+"valid until {{steps.coupon.expires}} and can be used once."
 msgstr ""
 
 #: src/recipes/class-recipes.php:127
@@ -777,7 +819,9 @@ msgid "Review request"
 msgstr ""
 
 #: src/recipes/class-recipes.php:137
-msgid "Seven days after an order is completed, asks customers who agreed to follow-ups to review what they bought. A refund or cancellation stops it."
+msgid ""
+"Seven days after an order is completed, asks customers who agreed to follow-"
+"ups to review what they bought. A refund or cancellation stops it."
 msgstr ""
 
 #: src/recipes/class-recipes.php:171
@@ -794,7 +838,9 @@ msgid "Thank you for order #{{trigger.order_number}}."
 msgstr ""
 
 #: src/recipes/class-recipes.php:178
-msgid "A short review helps other customers choose and helps us improve. It takes a minute:"
+msgid ""
+"A short review helps other customers choose and helps us improve. It takes a"
+" minute:"
 msgstr ""
 
 #: src/recipes/class-recipes.php:189
@@ -832,8 +878,7 @@ msgstr ""
 msgid "This recipe is not available."
 msgstr ""
 
-#: src/rest/class-rest-controller.php:271
-#: assets/js/flow-editor.js:422
+#: src/rest/class-rest-controller.php:271 assets/js/flow-editor.js:422
 msgid "New flow"
 msgstr ""
 
@@ -960,18 +1005,15 @@ msgstr ""
 msgid "is not empty"
 msgstr ""
 
-#: assets/js/flow-editor.js:265
-#: assets/js/flow-editor.js:947
+#: assets/js/flow-editor.js:265 assets/js/flow-editor.js:947
 msgid "Wait"
 msgstr ""
 
-#: assets/js/flow-editor.js:268
-#: assets/js/flow-editor.js:948
+#: assets/js/flow-editor.js:268 assets/js/flow-editor.js:948
 msgid "Condition"
 msgstr ""
 
-#: assets/js/flow-editor.js:271
-#: assets/js/flow-editor.js:642
+#: assets/js/flow-editor.js:271 assets/js/flow-editor.js:642
 msgid "Choose an action"
 msgstr ""
 
@@ -996,8 +1038,7 @@ msgstr ""
 msgid "valid %s days"
 msgstr ""
 
-#: assets/js/flow-editor.js:313
-#: assets/js/flow-editor.js:470
+#: assets/js/flow-editor.js:313 assets/js/flow-editor.js:470
 msgid "Active"
 msgstr ""
 
@@ -1023,7 +1064,9 @@ msgid "Delete \"%s\" with its statistics and run history?"
 msgstr ""
 
 #: assets/js/flow-editor.js:414
-msgid "Automations that run on their own: when something happens in your shop, send the right email at the right time."
+msgid ""
+"Automations that run on their own: when something happens in your shop, send"
+" the right email at the right time."
 msgstr ""
 
 #: assets/js/flow-editor.js:425
@@ -1031,25 +1074,24 @@ msgid "Create a blank flow"
 msgstr ""
 
 #: assets/js/flow-editor.js:435
-msgid "WP-Cron is disabled on this site. Delays and reminders run only when a system cron job calls wp-cron.php."
+msgid ""
+"WP-Cron is disabled on this site. Delays and reminders run only when a "
+"system cron job calls wp-cron.php."
 msgstr ""
 
 #: assets/js/flow-editor.js:469
 msgid "Flow"
 msgstr ""
 
-#: assets/js/flow-editor.js:472
-#: assets/js/flow-editor.js:1487
+#: assets/js/flow-editor.js:472 assets/js/flow-editor.js:1487
 msgid "Clicked"
 msgstr ""
 
-#: assets/js/flow-editor.js:473
-#: assets/js/flow-editor.js:1488
+#: assets/js/flow-editor.js:473 assets/js/flow-editor.js:1488
 msgid "Unsubscribed"
 msgstr ""
 
-#: assets/js/flow-editor.js:474
-#: assets/js/flow-editor.js:1489
+#: assets/js/flow-editor.js:474 assets/js/flow-editor.js:1489
 msgid "Orders"
 msgstr ""
 
@@ -1110,8 +1152,7 @@ msgstr ""
 msgid "Click into a text field first, then pick the data to insert."
 msgstr ""
 
-#: assets/js/flow-editor.js:725
-#: assets/js/flow-editor.js:946
+#: assets/js/flow-editor.js:725 assets/js/flow-editor.js:946
 msgid "Action"
 msgstr ""
 
@@ -1155,8 +1196,7 @@ msgstr ""
 msgid "Add rule"
 msgstr ""
 
-#: assets/js/flow-editor.js:895
-#: assets/js/flow-editor.js:1370
+#: assets/js/flow-editor.js:895 assets/js/flow-editor.js:1370
 msgid "Choose a trigger"
 msgstr ""
 
@@ -1188,11 +1228,11 @@ msgstr ""
 msgid "Delete step"
 msgstr ""
 
-#: assets/js/flow-editor.js:1061
+#: assets/js/flow-editor.js:1061 src/privacy/class-privacy.php
 msgid "Yes"
 msgstr ""
 
-#: assets/js/flow-editor.js:1061
+#: assets/js/flow-editor.js:1061 src/privacy/class-privacy.php
 msgid "No"
 msgstr ""
 
@@ -1204,8 +1244,7 @@ msgstr ""
 msgid "This flow has not run yet."
 msgstr ""
 
-#: assets/js/flow-editor.js:1113
-#: assets/js/flow-editor.js:1115
+#: assets/js/flow-editor.js:1113 assets/js/flow-editor.js:1115
 msgid "Running"
 msgstr ""
 
@@ -1301,3 +1340,105 @@ msgstr ""
 #: assets/js/flow-editor.js:1508
 msgid "Run history"
 msgstr ""
+
+#: src/admin/class-admin-shell.php
+msgid "Documentation"
+msgstr ""
+
+#: src/admin/class-admin-shell.php
+msgid "Support"
+msgstr ""
+
+#. translators: %s: theme name (Dark, Light or Auto).
+#: src/admin/class-admin-shell.php
+#, php-format
+msgid "Theme: %s"
+msgstr ""
+
+#: src/admin/class-admin-shell.php
+msgid "Dark"
+msgstr ""
+
+#: src/admin/class-admin-shell.php
+msgid "Light"
+msgstr ""
+
+#: src/admin/class-admin-shell.php
+msgid "Auto"
+msgstr ""
+
+#: src/admin/class-admin-shell.php
+msgid "Shop Marketing sections"
+msgstr ""
+
+#: src/integrations/core/class-send-email-action.php
+msgid "Untick only for messages that are not marketing, such as a notification to the shop. Such messages are also sent without marketing consent."
+msgstr ""
+
+#: src/admin/class-settings-page.php src/privacy/class-privacy.php
+msgid "Marketing consent"
+msgstr ""
+
+#: src/admin/class-settings-page.php
+msgid "Send marketing emails only to customers who gave consent"
+msgstr ""
+
+#: src/admin/class-settings-page.php
+msgid "Applies to flows started by an abandoned cart or an order: their marketing emails are skipped unless the customer ticked the consent checkbox at checkout. Emails with \"Marketing email\" unticked, such as notifications to the shop, are not affected."
+msgstr ""
+
+#: src/integrations/woocommerce/class-cart-tracker.php
+msgid "This link to your saved cart has expired."
+msgstr ""
+
+#. translators: %s: comma-separated list of product names.
+#: src/integrations/woocommerce/class-cart-tracker.php
+#, php-format
+msgid "Some products from your saved cart could not be added, or not in the saved quantity: %s."
+msgstr ""
+
+#. translators: %d: product ID.
+#: src/integrations/woocommerce/class-cart-tracker.php
+#, php-format
+msgid "product #%d"
+msgstr ""
+
+#: src/integrations/woocommerce/class-create-coupon-action.php
+msgid "Link that restores the cart and applies the coupon"
+msgstr ""
+
+#: src/privacy/class-privacy.php
+msgid "Consent given on (UTC)"
+msgstr ""
+
+#: src/privacy/class-privacy.php
+msgid "Consent text shown"
+msgstr ""
+
+#: src/privacy/class-privacy.php
+msgid "Consent source"
+msgstr ""
+
+#: src/privacy/class-privacy.php
+msgid "Marketing consent at checkout"
+msgstr ""
+
+#: src/privacy/class-privacy.php
+msgid "Order"
+msgstr ""
+
+#: src/privacy/class-privacy.php
+msgid "Recorded on (UTC)"
+msgstr ""
+
+#: src/privacy/class-privacy.php
+msgid "As proof of your choice, we record when you agreed, the exact wording of the checkbox you ticked and the checkout it was shown on, together with your order or saved cart."
+msgstr ""
+
+#. translators: %d: number of orders.
+#: src/privacy/class-privacy.php
+#, php-format
+msgid "Marketing consent records were removed from %d order."
+msgid_plural "Marketing consent records were removed from %d orders."
+msgstr[0] ""
+msgstr[1] ""

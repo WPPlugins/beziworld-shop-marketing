@@ -20,6 +20,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * reminders (or the shop chose notice-based reminders). Lifecycle:
  * active -> abandoned (no activity for the configured time) -> converted (an
  * order was placed). `recovered_at` marks a click on the restore link.
+ *
+ * `consent_at`, `consent_source` and `consent_label` are the proof of the
+ * shopper's consent: when it was first given (UTC), on which checkout and the
+ * exact checkbox label shown at that moment.
  */
 final class CartRepository extends Repository
 {
@@ -42,6 +46,9 @@ total decimal(18,4) NOT NULL DEFAULT 0,
 currency varchar(10) NOT NULL DEFAULT '',
 locale varchar(20) NOT NULL DEFAULT '',
 consent tinyint(1) unsigned NOT NULL DEFAULT 0,
+consent_at datetime NULL DEFAULT NULL,
+consent_source varchar(20) NOT NULL DEFAULT '',
+consent_label text NULL,
 status varchar(20) NOT NULL DEFAULT 'active',
 order_id bigint(20) unsigned NOT NULL DEFAULT 0,
 last_activity_at datetime NOT NULL,
@@ -68,7 +75,13 @@ KEY email (email)";
     /**
      * Create or refresh the cart identified by a token.
      *
-     * @param array<string, mixed> $data Columns to write: email, user_id, first_name, contents, total, currency, locale, consent.
+     * The consent proof (consent_source and consent_label in $data) is written
+     * only together with consent and only once: the first recorded consent is
+     * kept when the snapshot is refreshed later. The write-once rule is part
+     * of the UPDATE condition, so concurrent requests cannot overwrite it.
+     *
+     * @param array<string, mixed> $data Columns to write: email, user_id, first_name, contents, total, currency, locale, consent,
+     *                                   consent_source, consent_label.
      */
     public function save( string $token, array $data ): void
     {
@@ -94,8 +107,17 @@ KEY email (email)";
         ];
         $formats = [ '%s', '%d', '%s', '%s', '%s', '%f', '%s', '%s', '%d', '%s', '%s' ];
 
+        $proof = [];
+        if ( ! empty( $data['consent'] ) && ! empty( $data['consent_source'] ) ) {
+            $proof = [
+                'consent_at'     => $now,
+                'consent_source' => substr( (string) $data['consent_source'], 0, 20 ),
+                'consent_label'  => (string) ( $data['consent_label'] ?? '' ),
+            ];
+        }
+
         if ( null === $existing ) {
-            $insert               = $row;
+            $insert               = $row + $proof;
             $insert['token']      = $token;
             $insert['status']     = self::STATUS_ACTIVE;
             $insert['created_at'] = $now;
@@ -104,7 +126,7 @@ KEY email (email)";
             // unique index lets one win and the other falls through to an update.
             $suppress = $wpdb->suppress_errors( true );
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom table insert.
-            $inserted = $wpdb->insert( $this->table(), $insert, array_merge( $formats, [ '%s', '%s', '%s' ] ) );
+            $inserted = $wpdb->insert( $this->table(), $insert, array_merge( $formats, array_fill( 0, count( $proof ), '%s' ), [ '%s', '%s', '%s' ] ) );
             $wpdb->suppress_errors( $suppress );
 
             if ( false !== $inserted ) {
@@ -118,14 +140,28 @@ KEY email (email)";
         }
 
         // A converted cart is final; an abandoned one stays abandoned when the
-        // shopper comes back, so the order is attributed to the reminders and
-        // the sequence is not started a second time.
+        // shopper comes back, so the order is attributed to the reminders
+        // already sent and the sequence is not started a second time.
         if ( self::STATUS_CONVERTED === $existing->status ) {
             return;
         }
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table update.
         $wpdb->update( $this->table(), $row, [ 'token' => $token ], $formats, [ '%s' ] );
+
+        if ( ! empty( $proof ) ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Write-once update of the consent proof.
+            $wpdb->query(
+                $wpdb->prepare(
+                    'UPDATE %i SET consent_at = %s, consent_source = %s, consent_label = %s WHERE token = %s AND consent_at IS NULL',
+                    $this->table(),
+                    $proof['consent_at'],
+                    $proof['consent_source'],
+                    $proof['consent_label'],
+                    $token
+                )
+            );
+        }
     }
 
     /**

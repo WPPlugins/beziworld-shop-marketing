@@ -32,6 +32,7 @@ final class AdminMenu
     {
         add_action( 'admin_menu', [ $this, 'add_menu' ] );
         add_action( 'admin_enqueue_scripts', [ $this, 'enqueue' ] );
+        AdminShell::register();
         add_filter( 'plugin_action_links_' . BWSM_PLUGIN_BASENAME, [ $this, 'action_links' ] );
     }
 
@@ -86,12 +87,18 @@ final class AdminMenu
 
     public function enqueue( string $hook ): void
     {
+        if ( ! self::is_plugin_screen() ) {
+            return;
+        }
+
+        AdminShell::enqueue();
+
         if ( 'toplevel_page_' . self::PAGE_SLUG !== $hook ) {
             return;
         }
 
         wp_enqueue_style( 'wp-components' );
-        wp_enqueue_style( 'bwsm-editor', BWSM_PLUGIN_URL . 'assets/css/flow-editor.css', [ 'wp-components' ], BWSM_VERSION );
+        wp_enqueue_style( 'bwsm-editor', BWSM_PLUGIN_URL . 'assets/css/flow-editor.css', [ 'wp-components', 'bwsm-admin-ui' ], BWSM_VERSION );
 
         wp_enqueue_script(
             'bwsm-editor',
@@ -122,10 +129,23 @@ final class AdminMenu
             wp_die( esc_html__( 'You do not have permission to view this page.', 'beziworld-shop-marketing' ) );
         }
 
-        echo '<div class="wrap bwsm-wrap">';
-        echo '<h1 class="wp-heading-inline">' . esc_html__( 'Shop Marketing', 'beziworld-shop-marketing' ) . '</h1>';
-        echo '<div id="bwsm-app" class="bwsm-app"><p>' . esc_html__( 'Loading the flow editor...', 'beziworld-shop-marketing' ) . '</p></div>';
+        AdminShell::open( self::PAGE_SLUG, __( 'Shop Marketing', 'beziworld-shop-marketing' ), 'bwsm-wrap' );
+        echo '<div id="bwsm-app" class="bwsm-app"><p class="bw-loading">' . esc_html__( 'Loading the flow editor...', 'beziworld-shop-marketing' ) . '</p></div>';
         echo '<noscript><div class="notice notice-error"><p>' . esc_html__( 'The flow editor needs JavaScript.', 'beziworld-shop-marketing' ) . '</p></div></noscript>';
-        echo '</div>';
+        AdminShell::close();
+    }
+
+    /**
+     * Whether the current request renders one of the plugin screens.
+     *
+     * The page parameter is compared instead of the hook suffix, because the
+     * suffix of a submenu page is derived from the translated menu title.
+     */
+    public static function is_plugin_screen(): bool
+    {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Screen detection only.
+        $page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+
+        return in_array( $page, [ self::PAGE_SLUG, SettingsPage::PAGE_SLUG, AboutPage::PAGE_SLUG ], true );
     }
 }

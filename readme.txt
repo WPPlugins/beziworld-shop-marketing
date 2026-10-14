@@ -4,7 +4,7 @@ Tags: abandoned cart, marketing automation, woocommerce, review request, email m
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -95,6 +95,22 @@ By default flows, statistics, saved carts and the unsubscribe list are kept, so 
 
 == Changelog ==
 
+= 0.4.0 =
+* New: a redesigned admin interface shared by all Beziworld plugins: a header with the plugin version and a dark, light or automatic theme, and tabs between the Flows, Settings and About screens. The sidebar keeps a single "Shop Marketing" entry; every screen stays at its address.
+* New: marketing emails of abandoned cart and order flows are sent only to customers who gave consent (setting "Marketing consent", on by default, including existing sites). Emails not marked as marketing are unaffected. If your order flows send to customers without consent, they now stop: review this setting after updating.
+* New: proof of consent (time, text shown and checkout type) is stored with the order and the saved cart, included in the personal data export and removed by the personal data eraser.
+* New: the cart restore link can carry the coupon of the flow and applies it automatically ({{steps.coupon.restore_url}}, used by the abandoned cart recipe).
+* Fix: editing an active flow no longer affects customers already in it; each run keeps the version of the flow it started with, and a run whose step no longer exists is marked as failed instead of finished.
+* Fix: flows no longer send email inside the checkout request; the first step runs on the next scheduler tick, so placing an order is not slowed down.
+* Fix: an email that fails to send is retried up to three times (after 5, 15 and 45 minutes); an interrupted run never sends the same email twice nor creates a second coupon for the same step.
+* Fix: revenue is attributed to a flow only when it actually sent an email for that cart.
+* Fix: restoring a cart adds its products to the current cart instead of replacing it, names products that could not be added, and expired restore links show a clear message.
+* Fix: emails are written in the customer's language when its language pack is installed.
+* Fix: link scanners and bots are no longer counted as opens or clicks.
+* Improved: expired, unused coupons created by flows are deleted by the daily maintenance.
+* Improved: the scheduler adapts its time budget to the server's execution time limit.
+* Improved: the steps of the flow editor are selected with a real button and are fully keyboard accessible.
+
 = 0.3.0 =
 * New: visual flow editor with triggers, emails, delays, yes/no conditions, coupons, data insertion and run history.
 * New: WooCommerce triggers for abandoned carts and placed, paid and completed orders, with a consent checkbox in the block and classic checkout.
@@ -120,6 +136,9 @@ By default flows, statistics, saved carts and the unsubscribe list are kept, so 
 * Initial release: the automation engine, custom tables, REST API, WP-CLI commands and an overview screen.
 
 == Upgrade Notice ==
+
+= 0.4.0 =
+Marketing emails of cart and order flows now require customer consent (on by default), flows no longer send inside checkout and failed emails are retried. Review the Marketing consent setting after updating. The database is upgraded automatically.
 
 = 0.3.0 =
 Visual flow editor, abandoned cart recovery, review requests and branded emails with unsubscribe. Existing flows are carried over automatically.

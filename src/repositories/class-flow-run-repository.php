@@ -28,7 +28,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * `subject` ties a run to the thing it is about (for example "cart:<token>" or
  * "order:<id>"), so an event elsewhere can stop it: a purchase cancels the
  * remaining cart reminders. `email` is the recipient, kept in its own column for
- * the personal data exporter and eraser.
+ * the personal data exporter and eraser. `graph` is a snapshot of the flow's
+ * step graph taken when the run started: the run always executes the version it
+ * started with, so editing an active flow never disturbs runs already waiting.
  */
 final class FlowRunRepository extends Repository
 {
@@ -56,6 +58,7 @@ current_node varchar(64) NOT NULL DEFAULT '',
 subject varchar(191) NOT NULL DEFAULT '',
 email varchar(191) NOT NULL DEFAULT '',
 context longtext NULL,
+graph longtext NULL,
 next_run_at datetime NULL DEFAULT NULL,
 created_at datetime NOT NULL,
 updated_at datetime NOT NULL,
@@ -69,9 +72,16 @@ KEY email (email)";
     /**
      * Create a run that is due immediately.
      *
-     * @param array<string, mixed> $context Initial trigger payload.
+     * @param int                  $flow_id      Flow the run belongs to.
+     * @param int                  $flow_version Version of the flow the snapshot was taken from.
+     * @param string               $current_node First step to execute.
+     * @param array<string, mixed> $context      Initial trigger payload.
+     * @param string               $subject      Subject the run is about, e.g. "cart:<token>".
+     * @param string               $email        Recipient address.
+     * @param string               $graph        JSON snapshot of the step graph the run executes.
+     * @return int Run id, or 0 when the insert failed.
      */
-    public function start( int $flow_id, int $flow_version, string $current_node, array $context, string $subject = '', string $email = '' ): int
+    public function start( int $flow_id, int $flow_version, string $current_node, array $context, string $subject = '', string $email = '', string $graph = '' ): int
     {
         global $wpdb;
 
@@ -88,11 +98,12 @@ KEY email (email)";
                 'subject'      => substr( $subject, 0, 191 ),
                 'email'        => substr( strtolower( $email ), 0, 191 ),
                 'context'      => (string) wp_json_encode( $context ),
+                'graph'        => $graph,
                 'next_run_at'  => $now,
                 'created_at'   => $now,
                 'updated_at'   => $now,
             ],
-            [ '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' ]
+            [ '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' ]
         );
 
         return (int) $wpdb->insert_id;
@@ -151,6 +162,37 @@ KEY email (email)";
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table update.
         $wpdb->update( $this->table(), $data, [ 'id' => $run_id ], $formats, [ '%d' ] );
+    }
+
+    /**
+     * Persist progress of a claimed run without releasing the claim.
+     *
+     * Called after every executed action, so a worker that crashes later in
+     * the same invocation resumes from the next step instead of repeating
+     * steps that already took effect. Refreshing updated_at also keeps the
+     * claim from being treated as stale while a long run is in progress.
+     *
+     * @param array<string, mixed> $context Current run context.
+     */
+    public function checkpoint( int $run_id, string $current_node, array $context ): void
+    {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table update.
+        $wpdb->update(
+            $this->table(),
+            [
+                'current_node' => $current_node,
+                'context'      => (string) wp_json_encode( $context ),
+                'updated_at'   => $this->now(),
+            ],
+            [
+                'id'     => $run_id,
+                'status' => self::STATUS_PROCESSING,
+            ],
+            [ '%s', '%s', '%s' ],
+            [ '%d', '%s' ]
+        );
     }
 
     public function find( int $id ): ?object

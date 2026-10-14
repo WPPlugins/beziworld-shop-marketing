@@ -34,6 +34,7 @@ final class Settings
         return [
             'abandon_after_minutes'    => 60,
             'consent_label'            => '',
+            'consent_required'         => true,
             'sender_name'              => '',
             'sender_email'             => '',
             'track_opens'              => false,
@@ -90,6 +91,7 @@ final class Settings
         return [
             'abandon_after_minutes'    => $int( 'abandon_after_minutes', 15, 1440 ),
             'consent_label'            => isset( $input['consent_label'] ) ? sanitize_text_field( (string) $input['consent_label'] ) : '',
+            'consent_required'         => ! empty( $input['consent_required'] ),
             'sender_name'              => isset( $input['sender_name'] ) ? sanitize_text_field( (string) $input['sender_name'] ) : '',
             'sender_email'             => is_email( $email ) ? $email : '',
             'track_opens'              => ! empty( $input['track_opens'] ),

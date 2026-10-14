@@ -58,9 +58,15 @@ interface Action
     /**
      * Execute the action.
      *
+     * Two output fields control the runner: a truthy "_halt" ends the run
+     * after this step, a truthy "_retry" repeats the step later with a
+     * growing pause (up to FlowRunner::MAX_RETRIES times).
+     *
      * @param array<string, mixed> $config  Resolved step configuration.
      * @param array<string, mixed> $context Run context: trigger data and prior step outputs.
-     * @param array<string, int|string> $meta Identifiers of the step: flow_id, run_id, node_id.
+     * @param array<string, int|string> $meta Identifiers of the step: flow_id, run_id, node_id,
+     *                                        plus trigger_key (trigger that started the run) and
+     *                                        consent (marketing consent recorded by the trigger).
      * @return array<string, mixed> Output fields of this step.
      */
     public function run( array $config, array $context, array $meta ): array;

@@ -955,26 +955,31 @@
 		var icons = { action: 'email-alt', delay: 'clock', condition: 'randomize' };
 		var icon = 'action' === node.type && 'wc_create_coupon' === node.action ? 'tickets-alt' : icons[ node.type ];
 
+		/*
+		 * The card is a plain container. Selection happens through a real
+		 * button holding the icon and the texts, a sibling of the tool
+		 * buttons, so no interactive element is nested in another.
+		 */
 		return h(
 			'div',
 			{
 				className: 'bwsm-step bwsm-step--' + node.type + ( props.selected ? ' is-selected' : '' ),
-				role: 'button',
-				tabIndex: 0,
-				onClick: props.onSelect,
-				onKeyDown: function ( event ) {
-					if ( 'Enter' === event.key || ' ' === event.key ) {
-						event.preventDefault();
-						props.onSelect();
-					}
-				},
 			},
-			h( 'span', { className: 'bwsm-step__icon dashicons dashicons-' + icon, 'aria-hidden': 'true' } ),
 			h(
-				'span',
-				{ className: 'bwsm-step__text' },
-				h( 'span', { className: 'bwsm-step__title' }, stepTitle( props.catalog, node ) ),
-				h( 'span', { className: 'bwsm-step__summary' }, stepSummary( props.catalog, node, props.labels ) )
+				'button',
+				{
+					type: 'button',
+					className: 'bwsm-step__select',
+					'aria-pressed': props.selected ? 'true' : 'false',
+					onClick: props.onSelect,
+				},
+				h( 'span', { className: 'bwsm-step__icon dashicons dashicons-' + icon, 'aria-hidden': 'true' } ),
+				h(
+					'span',
+					{ className: 'bwsm-step__text' },
+					h( 'span', { className: 'bwsm-step__title' }, stepTitle( props.catalog, node ) ),
+					h( 'span', { className: 'bwsm-step__summary' }, stepSummary( props.catalog, node, props.labels ) )
+				)
 			),
 			h(
 				'span',

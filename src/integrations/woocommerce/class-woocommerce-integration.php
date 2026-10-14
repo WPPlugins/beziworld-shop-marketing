@@ -20,7 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Registers the WooCommerce triggers and actions, and stops order follow-ups
  * when an order is refunded, cancelled or fails. Loaded only when WooCommerce
- * is active.
+ * is active. The marketing consent rules for these triggers live in the
+ * mailer, so they apply even while WooCommerce is inactive.
  */
 final class WoocommerceIntegration
 {

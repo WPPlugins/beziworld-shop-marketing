@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Beziworld\ShopMarketing\Engine;
 
+use Beziworld\ShopMarketing\Integrations\Woocommerce\CreateCouponAction;
+use Beziworld\ShopMarketing\Integrations\Woocommerce\WoocommerceIntegration;
 use Beziworld\ShopMarketing\Repositories\CartRepository;
 use Beziworld\ShopMarketing\Repositories\DatastoreRepository;
 use Beziworld\ShopMarketing\Repositories\EventRepository;
@@ -26,7 +28,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Runs, logs and carts hold customers' email addresses, so they are kept only
  * as long as the settings allow: logs and finished runs (with their events)
  * for a configurable number of days, carts for the reminder window. Expired
- * datastore values are purged as well.
+ * datastore values are purged as well, and so are single-use coupons created
+ * by flows that expired without being used.
  */
 final class Maintenance
 {
@@ -77,6 +80,7 @@ final class Maintenance
             'events'    => $this->events->prune( (int) $settings['run_retention_days'] ),
             'carts'     => $this->carts->prune( (int) $settings['cart_retention_days'] ),
             'datastore' => $this->datastore->purge_expired(),
+            'coupons'   => WoocommerceIntegration::available() ? CreateCouponAction::purge_expired() : 0,
         ];
     }
 }

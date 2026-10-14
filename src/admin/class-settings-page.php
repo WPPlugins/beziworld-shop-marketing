@@ -77,17 +77,17 @@ final class SettingsPage
         $s    = Settings::all();
         $name = Settings::OPTION;
 
-        echo '<div class="wrap">';
-        echo '<h1>' . esc_html__( 'Shop Marketing settings', 'beziworld-shop-marketing' ) . '</h1>';
+        AdminShell::open( self::PAGE_SLUG, __( 'Shop Marketing settings', 'beziworld-shop-marketing' ), 'bwsm-settings' );
 
         if ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ) {
             echo '<div class="notice notice-info inline"><p>' . esc_html__( 'WP-Cron is disabled on this site. Make sure a system cron job calls wp-cron.php every minute, otherwise delays and reminders will not run on time.', 'beziworld-shop-marketing' ) . '</p></div>';
         }
 
-        echo '<form method="post" action="options.php">';
+        echo '<form method="post" action="options.php" class="bwsm-settings-form">';
         settings_fields( self::GROUP );
 
-        echo '<h2>' . esc_html__( 'Abandoned carts', 'beziworld-shop-marketing' ) . '</h2>';
+        echo '<section class="bw-card">';
+        echo '<h2 class="bw-card__title">' . esc_html__( 'Abandoned carts', 'beziworld-shop-marketing' ) . '</h2>';
         echo '<table class="form-table" role="presentation">';
         $this->row(
             __( 'Treat a cart as abandoned after', 'beziworld-shop-marketing' ),
@@ -99,9 +99,16 @@ final class SettingsPage
             '<input type="text" class="large-text" name="' . esc_attr( $name ) . '[consent_label]" value="' . esc_attr( (string) $s['consent_label'] ) . '" placeholder="' . esc_attr( Settings::consent_label() ) . '">',
             __( 'Shown at checkout under the email field while a flow uses a WooCommerce trigger. Carts are saved and follow-ups sent only to shoppers who tick it. Leave empty for the default text.', 'beziworld-shop-marketing' )
         );
+        $this->row(
+            __( 'Marketing consent', 'beziworld-shop-marketing' ),
+            $this->checkbox( 'consent_required', (bool) $s['consent_required'], __( 'Send marketing emails only to customers who gave consent', 'beziworld-shop-marketing' ) ),
+            __( 'Applies to flows started by an abandoned cart or an order: their marketing emails are skipped unless the customer ticked the consent checkbox at checkout. Emails with "Marketing email" unticked, such as notifications to the shop, are not affected.', 'beziworld-shop-marketing' )
+        );
         echo '</table>';
+        echo '</section>';
 
-        echo '<h2>' . esc_html__( 'Sender', 'beziworld-shop-marketing' ) . '</h2>';
+        echo '<section class="bw-card">';
+        echo '<h2 class="bw-card__title">' . esc_html__( 'Sender', 'beziworld-shop-marketing' ) . '</h2>';
         echo '<table class="form-table" role="presentation">';
         $this->row(
             __( 'From name', 'beziworld-shop-marketing' ),
@@ -114,8 +121,10 @@ final class SettingsPage
             __( 'Empty: the WooCommerce sender address, or the site default.', 'beziworld-shop-marketing' )
         );
         echo '</table>';
+        echo '</section>';
 
-        echo '<h2>' . esc_html__( 'Tracking', 'beziworld-shop-marketing' ) . '</h2>';
+        echo '<section class="bw-card">';
+        echo '<h2 class="bw-card__title">' . esc_html__( 'Tracking', 'beziworld-shop-marketing' ) . '</h2>';
         echo '<table class="form-table" role="presentation">';
         $this->row(
             __( 'Clicks', 'beziworld-shop-marketing' ),
@@ -128,15 +137,19 @@ final class SettingsPage
             __( 'Off by default: open tracking is a privacy-sensitive technique and is unreliable because many mail apps block or preload images. Mention it in your privacy policy if you enable it.', 'beziworld-shop-marketing' )
         );
         echo '</table>';
+        echo '</section>';
 
-        echo '<h2>' . esc_html__( 'Data retention', 'beziworld-shop-marketing' ) . '</h2>';
+        echo '<section class="bw-card">';
+        echo '<h2 class="bw-card__title">' . esc_html__( 'Data retention', 'beziworld-shop-marketing' ) . '</h2>';
         echo '<table class="form-table" role="presentation">';
         $this->row( __( 'Saved carts', 'beziworld-shop-marketing' ), $this->days( 'cart_retention_days', (int) $s['cart_retention_days'] ), __( 'Carts hold the shopper\'s email and are deleted after this many days.', 'beziworld-shop-marketing' ) );
         $this->row( __( 'Finished runs and statistics', 'beziworld-shop-marketing' ), $this->days( 'run_retention_days', (int) $s['run_retention_days'] ), __( '0 keeps them indefinitely.', 'beziworld-shop-marketing' ) );
         $this->row( __( 'Step logs', 'beziworld-shop-marketing' ), $this->days( 'log_retention_days', (int) $s['log_retention_days'] ), __( '0 keeps them indefinitely.', 'beziworld-shop-marketing' ) );
         echo '</table>';
+        echo '</section>';
 
-        echo '<h2>' . esc_html__( 'Uninstall', 'beziworld-shop-marketing' ) . '</h2>';
+        echo '<section class="bw-card">';
+        echo '<h2 class="bw-card__title">' . esc_html__( 'Uninstall', 'beziworld-shop-marketing' ) . '</h2>';
         echo '<table class="form-table" role="presentation">';
         $this->row(
             __( 'Plugin data', 'beziworld-shop-marketing' ),
@@ -144,18 +157,20 @@ final class SettingsPage
             __( 'Off by default, so deleting and reinstalling the plugin keeps your flows. Deactivating never deletes data.', 'beziworld-shop-marketing' )
         );
         echo '</table>';
+        echo '</section>';
 
-        submit_button();
-        echo '</form>';
-
-        echo '<p class="description">' . esc_html(
+        echo '<div class="bw-savebar">';
+        echo '<p class="description bw-savebar__status">' . esc_html(
             sprintf(
                 /* translators: %d: number of unsubscribed addresses. */
                 _n( '%d address is on the unsubscribe list.', '%d addresses are on the unsubscribe list.', $this->suppressions->count_all(), 'beziworld-shop-marketing' ),
                 $this->suppressions->count_all()
             )
         ) . '</p>';
+        submit_button( null, 'primary', 'submit', false );
         echo '</div>';
+        echo '</form>';
+        AdminShell::close();
     }
 
     private function row( string $label, string $control, string $help = '' ): void

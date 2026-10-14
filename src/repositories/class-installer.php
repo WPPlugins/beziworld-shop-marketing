@@ -25,7 +25,7 @@ final class Installer
     /**
      * Bump whenever any repository schema changes.
      */
-    public const DB_VERSION = '2';
+    public const DB_VERSION = '3';
 
     public const OPTION = 'bwsm_db_version';
 

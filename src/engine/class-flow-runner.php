@@ -26,7 +26,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  * reaches a delay, at which point progress is stored with a next_run_at time
  * and control returns; the scheduler resumes it later. Before any step runs,
  * the run is claimed atomically, so overlapping cron requests never execute a
- * step twice. Step types: action, condition (yes/no branch), delay.
+ * step twice, and progress is checkpointed after every action. Step types:
+ * action, condition (yes/no branch), delay.
+ *
+ * An action may ask for a retry by returning a truthy "_retry" field (the
+ * email action does so when delivery fails). The step is then repeated up to
+ * MAX_RETRIES times with a growing pause; after that the run fails.
  */
 final class FlowRunner
 {
@@ -34,6 +39,21 @@ final class FlowRunner
      * Upper bound of steps in one invocation, a guard against malformed graphs.
      */
     private const MAX_STEPS = 100;
+
+    /**
+     * Number of times a step that asked for a retry is repeated.
+     */
+    public const MAX_RETRIES = 3;
+
+    /**
+     * Key of the graph snapshot holding the trigger key the run started from.
+     */
+    private const SNAPSHOT_TRIGGER = '_trigger';
+
+    /**
+     * Context key counting retries per step id.
+     */
+    private const ATTEMPTS_KEY = '_attempts';
 
     private FlowRepository $flows;
 
@@ -46,6 +66,11 @@ final class FlowRunner
     private TokenEngine $tokens;
 
     private ConditionEvaluator $conditions;
+
+    /**
+     * Microtime after which a run stops between actions, or null for no limit.
+     */
+    private ?float $deadline = null;
 
     public function __construct(
         FlowRepository $flows,
@@ -64,13 +89,20 @@ final class FlowRunner
     }
 
     /**
-     * Start a run of a flow and process it until it finishes or first waits.
+     * Queue a run of a flow.
      *
      * A flow runs at most once per subject: a second event about the same cart
      * or order does not start a duplicate sequence of emails.
      *
+     * The step graph is copied into the run, so later edits of the flow do not
+     * affect it. The run is created due immediately but is not executed here:
+     * the scheduler executes its first step on the next tick. The request that
+     * fired the trigger, for example a checkout, therefore never waits for
+     * email delivery or other step work.
+     *
      * @param object               $flow            Row from the flows table.
      * @param array<string, mixed> $trigger_context Output fields of the trigger.
+     * @param string               $subject         Subject the run is about, e.g. "order:<id>".
      * @return int Run id, or 0 when no run was started.
      */
     public function start( object $flow, array $trigger_context, string $subject = '' ): int
@@ -89,7 +121,10 @@ final class FlowRunner
         $start = isset( $graph['start'], $nodes[ (string) $graph['start'] ] ) ? (string) $graph['start'] : (string) array_key_first( $nodes );
         $email = isset( $trigger_context['email'] ) && is_string( $trigger_context['email'] ) ? sanitize_email( $trigger_context['email'] ) : '';
 
-        $run_id = $this->runs->start(
+        $snapshot                           = $graph;
+        $snapshot[ self::SNAPSHOT_TRIGGER ] = (string) ( $flow->trigger_key ?? '' );
+
+        return $this->runs->start(
             (int) $flow->id,
             (int) ( $flow->version ?? 1 ),
             $start,
@@ -98,18 +133,31 @@ final class FlowRunner
                 'steps'   => [],
             ],
             $subject,
-            $email
+            $email,
+            (string) wp_json_encode( $snapshot )
         );
+    }
 
-        if ( $run_id > 0 ) {
-            $this->advance_run( $run_id );
-        }
-
-        return $run_id;
+    /**
+     * Set the moment after which runs stop between actions.
+     *
+     * The scheduler sets its tick deadline here, so a run with many actions
+     * cannot overrun the time budget: once the deadline has passed, the run
+     * is stored at its next step, due immediately, and continues on the next
+     * tick. Null removes the limit.
+     */
+    public function set_deadline( ?float $deadline ): void
+    {
+        $this->deadline = $deadline;
     }
 
     /**
      * Continue a stored run from its current step, if it can be claimed.
+     *
+     * The run executes the graph snapshot stored when it started. Runs created
+     * before snapshots existed fall back to the flow's current graph. A step
+     * that cannot be found in the graph fails the run with a log entry instead
+     * of silently completing it.
      */
     public function advance_run( int $run_id ): void
     {
@@ -130,13 +178,21 @@ final class FlowRunner
         }
 
         $flow_id = (int) $flow->id;
-        $nodes   = self::normalize_nodes( $this->decode( (string) ( $flow->graph ?? '' ) ) );
+        $graph   = $this->run_graph( $run, $flow );
+        $nodes   = self::normalize_nodes( $graph );
+        $trigger = (string) ( $graph[ self::SNAPSHOT_TRIGGER ] ?? $flow->trigger_key ?? '' );
         $context = $this->decode( (string) ( $run->context ?? '' ) ) + [ 'trigger' => [], 'steps' => [] ];
         $current = (string) $run->current_node;
         $steps   = 0;
 
         try {
-            while ( '' !== $current && isset( $nodes[ $current ] ) ) {
+            while ( '' !== $current ) {
+                if ( ! isset( $nodes[ $current ] ) ) {
+                    $this->logs->record( $run_id, $flow_id, $current, FlowLogRepository::LEVEL_ERROR, sprintf( 'Step "%s" does not exist in the flow version this run executes; the run was stopped.', $current ) );
+                    $this->runs->advance( $run_id, $current, FlowRunRepository::STATUS_FAILED, null, $context );
+                    return;
+                }
+
                 if ( ++$steps > self::MAX_STEPS ) {
                     $this->logs->record( $run_id, $flow_id, $current, FlowLogRepository::LEVEL_ERROR, 'Step limit exceeded; the flow probably loops.' );
                     $this->runs->advance( $run_id, $current, FlowRunRepository::STATUS_FAILED, null, $context );
@@ -161,7 +217,33 @@ final class FlowRunner
                     continue;
                 }
 
-                $output = $this->execute_action( $run_id, $flow_id, $current, $node, $context );
+                $output = $this->execute_action( $run_id, $flow_id, $current, $node, $context, $trigger );
+
+                if ( ! empty( $output['_retry'] ) ) {
+                    unset( $output['_retry'] );
+
+                    $attempt = (int) ( $context[ self::ATTEMPTS_KEY ][ $current ] ?? 0 ) + 1;
+                    $reason  = (string) ( $output['reason'] ?? 'unknown' );
+
+                    if ( $attempt <= self::MAX_RETRIES ) {
+                        $context[ self::ATTEMPTS_KEY ][ $current ] = $attempt;
+
+                        $resume_at = gmdate( 'Y-m-d H:i:s', time() + self::retry_delay( $attempt ) );
+                        $this->logs->record( $run_id, $flow_id, $current, FlowLogRepository::LEVEL_ERROR, sprintf( 'The step failed (%1$s); retry %2$d of %3$d at %4$s UTC.', $reason, $attempt, self::MAX_RETRIES, $resume_at ), $output );
+                        $this->runs->advance( $run_id, $current, FlowRunRepository::STATUS_WAITING, $resume_at, $context );
+                        return;
+                    }
+
+                    $context['steps'][ $current ] = $output;
+                    $this->logs->record( $run_id, $flow_id, $current, FlowLogRepository::LEVEL_ERROR, sprintf( 'The step failed (%1$s) after %2$d retries; the run was stopped.', $reason, self::MAX_RETRIES ), $output );
+                    $this->runs->advance( $run_id, $current, FlowRunRepository::STATUS_FAILED, null, $context );
+                    return;
+                }
+
+                unset( $context[ self::ATTEMPTS_KEY ][ $current ] );
+                if ( empty( $context[ self::ATTEMPTS_KEY ] ) ) {
+                    unset( $context[ self::ATTEMPTS_KEY ] );
+                }
 
                 $context['steps'][ $current ] = $output;
 
@@ -172,6 +254,14 @@ final class FlowRunner
                 }
 
                 $current = (string) ( $node['next'] ?? '' );
+
+                $this->runs->checkpoint( $run_id, $current, $context );
+
+                if ( '' !== $current && null !== $this->deadline && microtime( true ) >= $this->deadline ) {
+                    $this->logs->record( $run_id, $flow_id, $current, FlowLogRepository::LEVEL_INFO, 'Time budget of this tick exhausted; the run continues on the next tick.' );
+                    $this->runs->advance( $run_id, $current, FlowRunRepository::STATUS_RUNNING, gmdate( 'Y-m-d H:i:s' ), $context );
+                    return;
+                }
             }
 
             $this->runs->advance( $run_id, $current, FlowRunRepository::STATUS_COMPLETED, null, $context );
@@ -184,11 +274,19 @@ final class FlowRunner
     /**
      * Execute one action step and return its output.
      *
+     * Token resolution and the action itself run in the recipient's locale
+     * when the trigger provided one (a saved cart records the shopper's
+     * language), so translated texts such as the email footer match it.
+     *
+     * The action receives, besides the step identifiers, the key of the
+     * trigger that started the run and the consent recorded by that trigger,
+     * which the mailer uses to enforce the marketing consent setting.
+     *
      * @param array<string, mixed> $node
      * @param array<string, mixed> $context
      * @return array<string, mixed>
      */
-    private function execute_action( int $run_id, int $flow_id, string $node_id, array $node, array $context ): array
+    private function execute_action( int $run_id, int $flow_id, string $node_id, array $node, array $context, string $trigger_key ): array
     {
         $key    = (string) ( $node['action'] ?? '' );
         $action = $this->actions->get( $key );
@@ -198,32 +296,82 @@ final class FlowRunner
             return [];
         }
 
-        $raw    = isset( $node['config'] ) && is_array( $node['config'] ) ? $node['config'] : [];
-        $html   = [];
-        foreach ( $action->config_fields() as $field ) {
-            if ( 'html' === ( $field['type'] ?? '' ) ) {
-                $html[ (string) $field['key'] ] = true;
+        $locale   = isset( $context['trigger']['locale'] ) && is_string( $context['trigger']['locale'] ) ? $context['trigger']['locale'] : '';
+        $switched = '' !== $locale && function_exists( 'switch_to_locale' ) && switch_to_locale( $locale );
+
+        try {
+            $raw  = isset( $node['config'] ) && is_array( $node['config'] ) ? $node['config'] : [];
+            $html = [];
+            foreach ( $action->config_fields() as $field ) {
+                if ( 'html' === ( $field['type'] ?? '' ) ) {
+                    $html[ (string) $field['key'] ] = true;
+                }
+            }
+
+            $config = [];
+            foreach ( $raw as $field_key => $value ) {
+                $config[ $field_key ] = $this->tokens->resolve( $value, $context, isset( $html[ $field_key ] ) );
+            }
+
+            // An empty value means the trigger recorded no consent at all; the mailer decides what that means.
+            $consent = $context['trigger']['marketing_consent'] ?? '';
+
+            $output = $action->run(
+                $config,
+                $context,
+                [
+                    'flow_id'     => $flow_id,
+                    'run_id'      => $run_id,
+                    'node_id'     => $node_id,
+                    'trigger_key' => $trigger_key,
+                    'consent'     => is_string( $consent ) ? $consent : '',
+                ]
+            );
+        } finally {
+            if ( $switched ) {
+                restore_previous_locale();
             }
         }
 
-        $config = [];
-        foreach ( $raw as $field_key => $value ) {
-            $config[ $field_key ] = $this->tokens->resolve( $value, $context, isset( $html[ $field_key ] ) );
+        if ( isset( $output['sent'] ) && false === $output['sent'] && empty( $output['_retry'] ) ) {
+            $reason  = (string) ( $output['reason'] ?? 'unknown' );
+            $labels  = [
+                'no_consent'         => 'no consent',
+                'possible_duplicate' => 'possible duplicate',
+            ];
+            $message = sprintf( 'Skipped: %s.', $labels[ $reason ] ?? $reason );
+        } else {
+            $message = sprintf( 'Executed action "%s".', $key );
         }
 
-        $output = $action->run(
-            $config,
-            $context,
-            [
-                'flow_id' => $flow_id,
-                'run_id'  => $run_id,
-                'node_id' => $node_id,
-            ]
-        );
-
-        $this->logs->record( $run_id, $flow_id, $node_id, FlowLogRepository::LEVEL_INFO, sprintf( 'Executed action "%s".', $key ), $output );
+        $this->logs->record( $run_id, $flow_id, $node_id, FlowLogRepository::LEVEL_INFO, $message, $output );
 
         return $output;
+    }
+
+    /**
+     * The step graph a run executes: its snapshot, or for runs created before
+     * snapshots were stored, the flow's current graph.
+     *
+     * @return array<string, mixed>
+     */
+    private function run_graph( object $run, object $flow ): array
+    {
+        $snapshot = $this->decode( (string) ( $run->graph ?? '' ) );
+
+        if ( isset( $snapshot['nodes'] ) && is_array( $snapshot['nodes'] ) ) {
+            return $snapshot;
+        }
+
+        return $this->decode( (string) ( $flow->graph ?? '' ) );
+    }
+
+    /**
+     * Seconds to wait before a failed step is retried: 5, 15 and 45 minutes.
+     */
+    public static function retry_delay( int $attempt ): int
+    {
+        return 5 * MINUTE_IN_SECONDS * (int) ( 3 ** max( 0, $attempt - 1 ) );
     }
 
     /**

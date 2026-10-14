@@ -31,14 +31,18 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Lifecycle:
  * 1. The shopper enters an email and consents: the cart snapshot is stored
- *    under a random token kept in the WooCommerce session.
+ *    under a random token kept in the WooCommerce session, together with the
+ *    proof of consent (time, checkbox label and checkout type).
  * 2. Cart changes refresh the snapshot.
  * 3. A scheduler tick finds carts idle longer than the configured time, marks
  *    them abandoned (once) and fires the trigger with subject "cart:<token>".
- * 4. The restore link in the email rebuilds the cart and opens checkout.
- * 5. Placing an order marks the cart converted, cancels its pending reminders
- *    and, when reminders were already sent, records a conversion with the order
- *    total for each flow involved.
+ * 4. The restore link in the email, valid for the cart retention period,
+ *    merges the saved items into the shopper's current cart, applies the flow
+ *    coupon when the link carries one and opens checkout.
+ * 5. Placing an order marks the cart converted and cancels its pending
+ *    reminders. A conversion with the order total is recorded for each flow
+ *    whose run actually sent at least one email for the cart; a run that never
+ *    reached its first email gets no credit.
  */
 final class CartTracker
 {
@@ -123,10 +127,65 @@ final class CartTracker
 
     /**
      * Signed link that restores a cart and opens the checkout.
+     *
+     * The link expires after the cart retention period, the time after which
+     * the saved cart itself is deleted.
+     *
+     * @param string $token  Cart token.
+     * @param string $coupon Coupon code to apply on restore, or empty.
      */
-    public static function restore_url( string $token ): string
+    public static function restore_url( string $token, string $coupon = '' ): string
     {
-        return add_query_arg( self::RESTORE_QUERY, LinkSigner::sign( [ 'c' => $token ] ), home_url( '/' ) );
+        return self::signed_restore_url(
+            [
+                'c' => $token,
+                'x' => time() + self::link_lifetime(),
+            ],
+            $coupon
+        );
+    }
+
+    /**
+     * A restore link that also applies a coupon, derived from an existing one.
+     *
+     * The expiry of the original link is kept. Returns an empty string when
+     * the given URL is not a valid restore link.
+     */
+    public static function restore_url_with_coupon( string $restore_url, string $coupon ): string
+    {
+        parse_str( (string) wp_parse_url( $restore_url, PHP_URL_QUERY ), $args );
+
+        $payload = isset( $args[ self::RESTORE_QUERY ] ) && is_string( $args[ self::RESTORE_QUERY ] ) ? LinkSigner::verify( $args[ self::RESTORE_QUERY ] ) : null;
+
+        if ( null === $payload || '' === (string) ( $payload['c'] ?? '' ) ) {
+            return '';
+        }
+
+        return self::signed_restore_url( $payload, $coupon );
+    }
+
+    /**
+     * @param array<string, mixed> $payload Link payload: c (cart token), x (expiry timestamp).
+     */
+    private static function signed_restore_url( array $payload, string $coupon ): string
+    {
+        $coupon = function_exists( 'wc_format_coupon_code' ) ? wc_format_coupon_code( $coupon ) : trim( $coupon );
+
+        if ( '' !== $coupon ) {
+            $payload['k'] = $coupon;
+        } else {
+            unset( $payload['k'] );
+        }
+
+        return add_query_arg( self::RESTORE_QUERY, LinkSigner::sign( $payload ), home_url( '/' ) );
+    }
+
+    /**
+     * Lifetime of a restore link in seconds: the cart retention period.
+     */
+    private static function link_lifetime(): int
+    {
+        return max( 1, (int) Settings::get( 'cart_retention_days' ) ) * DAY_IN_SECONDS;
     }
 
     /*
@@ -205,7 +264,7 @@ final class CartTracker
         $first_name = isset( $_POST['first_name'] ) ? sanitize_text_field( wp_unslash( $_POST['first_name'] ) ) : '';
         $consent    = isset( $_POST['consent'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['consent'] ) );
 
-        $this->capture( $email, $first_name, $consent );
+        $this->capture( $email, $first_name, $consent, OrderData::SOURCE_CLASSIC );
 
         wp_send_json_success();
     }
@@ -219,7 +278,7 @@ final class CartTracker
     public function capture_from_store_api( $customer, $request ): void
     {
         if ( $customer instanceof \WC_Customer ) {
-            $this->capture( (string) $customer->get_billing_email(), (string) $customer->get_billing_first_name(), $this->block_consent( $request ) );
+            $this->capture( (string) $customer->get_billing_email(), (string) $customer->get_billing_first_name(), $this->block_consent( $request ), OrderData::SOURCE_BLOCK );
         }
     }
 
@@ -232,7 +291,7 @@ final class CartTracker
     {
         $customer = WC()->customer;
         if ( $customer instanceof \WC_Customer ) {
-            $this->capture( (string) $customer->get_billing_email(), (string) $customer->get_billing_first_name(), $this->block_consent( $request ) );
+            $this->capture( (string) $customer->get_billing_email(), (string) $customer->get_billing_first_name(), $this->block_consent( $request ), OrderData::SOURCE_BLOCK );
         }
     }
 
@@ -245,7 +304,7 @@ final class CartTracker
     public function capture_from_draft_order( $order, $request ): void
     {
         if ( $order instanceof WC_Order && 'checkout-draft' === $order->get_status() ) {
-            $this->capture( (string) $order->get_billing_email(), (string) $order->get_billing_first_name(), $this->block_consent( $request ) );
+            $this->capture( (string) $order->get_billing_email(), (string) $order->get_billing_first_name(), $this->block_consent( $request ), OrderData::SOURCE_BLOCK );
         }
     }
 
@@ -256,8 +315,10 @@ final class CartTracker
      *                           of the request; null when it is not, in which
      *                           case an existing cart is refreshed and nothing
      *                           new is stored.
+     * @param string    $source  Checkout the request came from (OrderData::SOURCE_*),
+     *                           recorded as part of the consent proof.
      */
-    public function capture( string $email, string $first_name, ?bool $consent ): void
+    public function capture( string $email, string $first_name, ?bool $consent, string $source = '' ): void
     {
         if ( ! function_exists( 'WC' ) || null === WC()->session || null === WC()->cart ) {
             return;
@@ -293,7 +354,7 @@ final class CartTracker
             WC()->session->set( self::SESSION_KEY, $token );
         }
 
-        $this->carts->save( $token, $this->snapshot( $email, $first_name ) );
+        $this->carts->save( $token, $this->snapshot( $email, $first_name, true === $consent ? $source : '' ) );
     }
 
     /**
@@ -343,9 +404,13 @@ final class CartTracker
     }
 
     /**
+     * The current cart as data for the carts table.
+     *
+     * @param string $consent_source Checkout on which consent was just given, or
+     *                               empty when the request carries no new consent.
      * @return array<string, mixed>
      */
-    private function snapshot( string $email, string $first_name ): array
+    private function snapshot( string $email, string $first_name, string $consent_source = '' ): array
     {
         $items = [];
         foreach ( WC()->cart->get_cart() as $item ) {
@@ -362,7 +427,7 @@ final class CartTracker
             $total = (float) WC()->cart->get_subtotal() + (float) WC()->cart->get_subtotal_tax();
         }
 
-        return [
+        $snapshot = [
             'email'      => $email,
             'user_id'    => get_current_user_id(),
             'first_name' => $first_name,
@@ -372,6 +437,13 @@ final class CartTracker
             'locale'     => determine_locale(),
             'consent'    => true,
         ];
+
+        if ( '' !== $consent_source ) {
+            $snapshot['consent_source'] = $consent_source;
+            $snapshot['consent_label']  = Settings::consent_label();
+        }
+
+        return $snapshot;
     }
 
     /**
@@ -456,6 +528,14 @@ final class CartTracker
 
             ++$count;
 
+            // Translated trigger fields such as the greeting use the shopper's language.
+            $locale   = (string) $cart->locale;
+            $switched = '' !== $locale && switch_to_locale( $locale );
+            $context  = OrderData::cart_context( $cart, self::restore_url( (string) $cart->token ) );
+            if ( $switched ) {
+                restore_previous_locale();
+            }
+
             /**
              * Fires once for every cart that became abandoned. Same name as
              * CartAbandonedTrigger::EVENT, written out for static analysis.
@@ -463,11 +543,7 @@ final class CartTracker
              * @param array<string, mixed> $context Trigger fields.
              * @param string               $subject "cart:<token>".
              */
-            do_action(
-                'bwsm_cart_abandoned',
-                OrderData::cart_context( $cart, self::restore_url( (string) $cart->token ) ),
-                'cart:' . $cart->token
-            );
+            do_action( 'bwsm_cart_abandoned', $context, 'cart:' . $cart->token );
         }
 
         return $count;
@@ -495,22 +571,16 @@ final class CartTracker
             exit;
         }
 
-        $items = json_decode( (string) $cart->contents, true );
-
-        WC()->session->set_customer_session_cookie( true );
-        WC()->cart->empty_cart();
-
-        foreach ( is_array( $items ) ? $items : [] as $item ) {
-            WC()->cart->add_to_cart(
-                (int) ( $item['product_id'] ?? 0 ),
-                max( 1, (int) ( $item['quantity'] ?? 1 ) ),
-                (int) ( $item['variation_id'] ?? 0 ),
-                isset( $item['variation'] ) && is_array( $item['variation'] ) ? $item['variation'] : []
-            );
+        if ( $this->link_expired( $payload, $cart ) ) {
+            wc_add_notice( __( 'This link to your saved cart has expired.', 'beziworld-shop-marketing' ), 'notice' );
+            wp_safe_redirect( wc_get_cart_url() );
+            exit;
         }
 
+        WC()->session->set_customer_session_cookie( true );
         WC()->session->set( self::SESSION_KEY, (string) $cart->token );
 
+        // The customer's email is set first: coupons restricted to an address are validated against it.
         if ( WC()->customer instanceof \WC_Customer ) {
             WC()->customer->set_billing_email( (string) $cart->email );
             if ( '' !== (string) $cart->first_name ) {
@@ -526,10 +596,157 @@ final class CartTracker
             WC()->customer->save();
         }
 
+        $items  = json_decode( (string) $cart->contents, true );
+        $incomplete = $this->merge_items( is_array( $items ) ? $items : [] );
+
+        if ( ! empty( $incomplete ) ) {
+            wc_add_notice(
+                sprintf(
+                    /* translators: %s: comma-separated list of product names. */
+                    __( 'Some products from your saved cart could not be added, or not in the saved quantity: %s.', 'beziworld-shop-marketing' ),
+                    implode( ', ', $incomplete )
+                ),
+                'notice'
+            );
+        }
+
+        $coupon = isset( $payload['k'] ) && is_string( $payload['k'] ) ? wc_format_coupon_code( $payload['k'] ) : '';
+        if ( '' !== $coupon && wc_coupons_enabled() && ! WC()->cart->is_empty() && ! WC()->cart->has_discount( $coupon ) ) {
+            WC()->cart->apply_coupon( $coupon );
+        }
+
         $this->carts->mark_recovered( (string) $cart->token );
 
         wp_safe_redirect( wc_get_checkout_url() );
         exit;
+    }
+
+    /**
+     * Whether a restore link is past its expiry.
+     *
+     * Links carry their expiry time. Links issued before expiry times were
+     * signed fall back to the cart retention period counted from the moment
+     * the cart was abandoned (or saved).
+     *
+     * @param array<string, mixed> $payload Verified link payload.
+     * @param object               $cart    Row from the carts table.
+     */
+    private function link_expired( array $payload, object $cart ): bool
+    {
+        if ( isset( $payload['x'] ) ) {
+            return time() > (int) $payload['x'];
+        }
+
+        $since = (string) ( $cart->abandoned_at ?? '' );
+        $since = '' !== $since ? $since : (string) $cart->created_at;
+
+        return time() > (int) strtotime( $since . ' UTC' ) + self::link_lifetime();
+    }
+
+    /**
+     * Merge saved cart items into the current cart.
+     *
+     * Items already in the cart are kept; when the saved quantity is higher,
+     * the quantity is raised to it instead of adding both up, so opening the
+     * link twice does not double the cart. Every quantity is first limited to
+     * what the shop allows (see allowed_quantity()). Products that cannot be
+     * added at all (for example deleted or out of stock) and products limited
+     * to a lower quantity are returned by name.
+     *
+     * @param array<int, mixed> $items Saved items: product_id, variation_id, quantity, variation.
+     * @return array<int, string> Names of the products not restored in full.
+     */
+    private function merge_items( array $items ): array
+    {
+        $incomplete = [];
+
+        foreach ( $items as $item ) {
+            if ( ! is_array( $item ) ) {
+                continue;
+            }
+
+            $product_id   = (int) ( $item['product_id'] ?? 0 );
+            $variation_id = (int) ( $item['variation_id'] ?? 0 );
+            $quantity     = max( 1, (int) ( $item['quantity'] ?? 1 ) );
+            $variation    = isset( $item['variation'] ) && is_array( $item['variation'] ) ? $item['variation'] : [];
+            $product      = wc_get_product( $variation_id > 0 ? $variation_id : $product_id );
+
+            if ( ! $product instanceof \WC_Product ) {
+                /* translators: %d: product ID. */
+                $incomplete[] = sprintf( __( 'product #%d', 'beziworld-shop-marketing' ), $product_id );
+                continue;
+            }
+
+            $name    = wp_strip_all_tags( $product->get_name() );
+            $key     = WC()->cart->find_product_in_cart( WC()->cart->generate_cart_id( $product_id, $variation_id, $variation ) );
+            $line    = '' !== $key ? (int) ( WC()->cart->get_cart_item( $key )['quantity'] ?? 0 ) : 0;
+            $allowed = $this->allowed_quantity( $product, $quantity, $line );
+
+            if ( $allowed < $quantity ) {
+                $incomplete[] = $name;
+            }
+
+            if ( '' !== $key ) {
+                if ( $line < $allowed ) {
+                    WC()->cart->set_quantity( $key, $allowed );
+                }
+                continue;
+            }
+
+            if ( $allowed < 1 ) {
+                continue;
+            }
+
+            try {
+                $added = WC()->cart->add_to_cart( $product_id, $allowed, $variation_id, $variation );
+            } catch ( \Exception $e ) {
+                $added = false;
+            }
+
+            if ( false === $added && $allowed >= $quantity ) {
+                $incomplete[] = $name;
+            }
+        }
+
+        return array_values( array_unique( $incomplete ) );
+    }
+
+    /**
+     * The highest quantity of a product the cart may hold, up to the wanted one.
+     *
+     * set_quantity() does not run the checks add_to_cart() does, so they are
+     * applied here: a product sold individually is limited to one, the
+     * quantity input maximum (woocommerce_quantity_input_max) is respected,
+     * and without enough stock the quantity is lowered to the stock available.
+     * Products that cannot be bought give 0.
+     *
+     * Stock is checked the way WooCommerce does it: quantities of every cart
+     * line sharing the same stock (for example variations managed by their
+     * parent) count together, keyed by get_stock_managed_by_id().
+     *
+     * @param int $line Quantity of the cart line this result replaces, 0 for a new line.
+     */
+    private function allowed_quantity( \WC_Product $product, int $wanted, int $line = 0 ): int
+    {
+        if ( ! $product->is_purchasable() || ! $product->is_in_stock() ) {
+            return 0;
+        }
+
+        $allowed = $product->is_sold_individually() ? min( 1, $wanted ) : $wanted;
+
+        $max = (int) apply_filters( 'woocommerce_quantity_input_max', $product->get_max_purchase_quantity(), $product );
+        if ( $max > 0 ) {
+            $allowed = min( $allowed, $max );
+        }
+
+        $held   = WC()->cart->get_cart_item_quantities();
+        $others = max( 0, (int) ( $held[ $product->get_stock_managed_by_id() ] ?? 0 ) - $line );
+
+        if ( ! $product->has_enough_stock( $others + $allowed ) ) {
+            $allowed = min( $allowed, max( 0, (int) $product->get_stock_quantity() - $others ) );
+        }
+
+        return max( 0, $allowed );
     }
 
     /*
@@ -554,7 +771,7 @@ final class CartTracker
         if ( $order instanceof WC_Order ) {
             // The checkout request was verified by WooCommerce before this hook fires.
             $consent = is_array( $posted_data ) && ! empty( $posted_data[ self::CLASSIC_FIELD ] );
-            $order->update_meta_data( OrderData::CONSENT_META, $consent ? 'yes' : 'no' );
+            OrderData::record_consent( $order, $consent, OrderData::SOURCE_CLASSIC );
             $order->save();
 
             $this->convert_order( $order );
@@ -562,7 +779,8 @@ final class CartTracker
     }
 
     /**
-     * An order was placed: record consent, close the cart and attribute revenue.
+     * An order was placed: record consent, close the cart and attribute revenue
+     * to the flows that sent at least one email about the cart.
      *
      * @param WC_Order $order
      */
@@ -573,7 +791,7 @@ final class CartTracker
         }
 
         if ( '' === (string) $order->get_meta( OrderData::CONSENT_META ) ) {
-            $order->update_meta_data( OrderData::CONSENT_META, $this->order_block_consent( $order ) ? 'yes' : 'no' );
+            OrderData::record_consent( $order, $this->order_block_consent( $order ), OrderData::SOURCE_BLOCK );
             $order->save();
         }
 
@@ -601,10 +819,11 @@ final class CartTracker
 
             $subject = 'cart:' . $token;
 
+            // Revenue is credited once per flow, and only to a flow whose run emailed the shopper about this cart.
             if ( CartRepository::STATUS_ABANDONED === $cart->status ) {
                 $credited = [];
                 foreach ( $this->runs->for_subject( $subject ) as $run ) {
-                    if ( isset( $credited[ (int) $run->flow_id ] ) ) {
+                    if ( isset( $credited[ (int) $run->flow_id ] ) || ! $this->events->exists_for_run( (int) $run->id, EventRepository::TYPE_SENT ) ) {
                         continue;
                     }
                     $credited[ (int) $run->flow_id ] = true;
