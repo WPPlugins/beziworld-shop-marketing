@@ -1,0 +1,510 @@
+/**
+ * Beziworld - Shop Marketing: flow editor styles.
+ *
+ * Scoped under .bwsm-app and built on WordPress admin colours, so the editor
+ * looks native in wp-admin and follows the admin colour scheme accent.
+ */
+
+.bwsm-app {
+	margin-top: 16px;
+	max-width: 1400px;
+}
+
+.bwsm-app .bwsm-muted {
+	color: #646970;
+	font-size: 12px;
+}
+
+.bwsm-app .bwsm-lead {
+	margin: 0;
+	font-size: 14px;
+	color: #3c434a;
+	max-width: 720px;
+}
+
+.bwsm-app .bwsm-toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	margin-bottom: 16px;
+	flex-wrap: wrap;
+}
+
+.bwsm-app .components-notice {
+	margin: 0 0 16px;
+}
+
+/* Status badges */
+.bwsm-badge {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 18px;
+	vertical-align: middle;
+	background: #f0f0f1;
+	color: #50575e;
+}
+
+.bwsm-badge--active {
+	background: #edfaef;
+	color: #00650f;
+}
+
+.bwsm-badge--inactive {
+	background: #fcf9e8;
+	color: #8a6116;
+}
+
+/* Flow list */
+.bwsm-flows td,
+.bwsm-flows th {
+	vertical-align: middle;
+}
+
+.bwsm-flows .num {
+	text-align: right;
+	white-space: nowrap;
+}
+
+.bwsm-flows .bwsm-row-actions {
+	white-space: nowrap;
+	text-align: right;
+}
+
+.bwsm-flows .components-toggle-control {
+	margin: 0;
+}
+
+.bwsm-empty {
+	background: #fff;
+	border: 1px dashed #c3c4c7;
+	border-radius: 4px;
+	padding: 24px;
+	text-align: center;
+	color: #50575e;
+}
+
+.bwsm-section-title {
+	margin: 32px 0 12px;
+}
+
+.bwsm-recipes {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+	gap: 16px;
+}
+
+.bwsm-recipe h3 {
+	margin: 0 0 8px;
+	font-size: 15px;
+}
+
+.bwsm-recipe p {
+	color: #50575e;
+	min-height: 60px;
+}
+
+.bwsm-recipe.is-disabled {
+	opacity: 0.65;
+}
+
+/* Editor top bar and statistics */
+.bwsm-editor__top {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+	margin-bottom: 12px;
+}
+
+.bwsm-editor__name {
+	min-width: 260px;
+}
+
+.bwsm-editor__name input {
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.bwsm-spacer {
+	flex: 1;
+}
+
+.bwsm-stats {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+	gap: 1px;
+	background: #dcdcde;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	overflow: hidden;
+	margin-bottom: 16px;
+}
+
+.bwsm-stat {
+	background: #fff;
+	padding: 12px 16px;
+	display: flex;
+	flex-direction: column;
+}
+
+.bwsm-stat__value {
+	font-size: 18px;
+	font-weight: 600;
+	color: #1d2327;
+}
+
+.bwsm-stat__label {
+	font-size: 12px;
+	color: #646970;
+}
+
+.bwsm-tabs .components-tab-panel__tabs {
+	border-bottom: 1px solid #dcdcde;
+	margin-bottom: 16px;
+}
+
+/* Editor layout */
+.bwsm-editor__layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 380px;
+	gap: 24px;
+	align-items: start;
+}
+
+@media (max-width: 1100px) {
+	.bwsm-editor__layout {
+		grid-template-columns: 1fr;
+	}
+}
+
+.bwsm-canvas {
+	background: #f6f7f7;
+	background-image: radial-gradient(#dcdcde 1px, transparent 1px);
+	background-size: 16px 16px;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	padding: 24px;
+	min-height: 420px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	overflow-x: auto;
+}
+
+.bwsm-inspector {
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	padding: 16px 20px 20px;
+	position: sticky;
+	top: 46px;
+	max-height: calc(100vh - 80px);
+	overflow-y: auto;
+}
+
+.bwsm-inspector h2 {
+	margin: 4px 0 12px;
+	font-size: 15px;
+}
+
+.bwsm-inspector .components-base-control,
+.bwsm-inspector .bwsm-field {
+	margin-bottom: 14px;
+}
+
+.bwsm-inspector textarea {
+	font-family: Menlo, Consolas, monospace;
+	font-size: 12px;
+}
+
+.bwsm-inline {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+}
+
+.bwsm-rule {
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	padding: 12px;
+	margin-bottom: 12px;
+	background: #f6f7f7;
+}
+
+.bwsm-field.is-target textarea,
+.bwsm-field.is-target input {
+	box-shadow: 0 0 0 1px var(--wp-admin-theme-color, #2271b1);
+}
+
+/* Token chips */
+.bwsm-tokens {
+	border-top: 1px solid #dcdcde;
+	margin-top: 16px;
+	padding-top: 12px;
+}
+
+.bwsm-tokens__title {
+	font-weight: 600;
+	margin: 0 0 4px;
+}
+
+.bwsm-tokens__group {
+	margin-top: 10px;
+}
+
+.bwsm-tokens__chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 6px;
+}
+
+.bwsm-chip {
+	border: 1px solid #c3c4c7;
+	background: #fff;
+	border-radius: 999px;
+	padding: 2px 10px;
+	font-size: 12px;
+	cursor: pointer;
+	color: #1d2327;
+}
+
+.bwsm-chip:hover:not(:disabled),
+.bwsm-chip:focus-visible {
+	border-color: var(--wp-admin-theme-color, #2271b1);
+	color: var(--wp-admin-theme-color, #2271b1);
+}
+
+.bwsm-chip:disabled {
+	cursor: not-allowed;
+	opacity: 0.6;
+}
+
+/* Trigger and step cards */
+.bwsm-trigger,
+.bwsm-step {
+	width: 380px;
+	max-width: 100%;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 6px;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+	cursor: pointer;
+}
+
+.bwsm-trigger {
+	padding: 12px 16px 14px;
+	border-top: 4px solid var(--wp-admin-theme-color, #2271b1);
+}
+
+.bwsm-trigger__label {
+	display: block;
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: #646970;
+	margin-bottom: 6px;
+}
+
+.bwsm-trigger__desc {
+	margin: 8px 0 0;
+	color: #50575e;
+	font-size: 12px;
+}
+
+.bwsm-step {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 8px 10px 12px;
+	text-align: left;
+}
+
+.bwsm-trigger.is-selected,
+.bwsm-step.is-selected,
+.bwsm-step:focus-visible {
+	border-color: var(--wp-admin-theme-color, #2271b1);
+	box-shadow: 0 0 0 1px var(--wp-admin-theme-color, #2271b1);
+	outline: none;
+}
+
+.bwsm-step__icon {
+	width: 32px;
+	height: 32px;
+	border-radius: 6px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 18px;
+	flex: none;
+	background: #f0f6fc;
+	color: #2271b1;
+}
+
+.bwsm-step--delay .bwsm-step__icon {
+	background: #fcf9e8;
+	color: #8a6116;
+}
+
+.bwsm-step--condition .bwsm-step__icon {
+	background: #f5effc;
+	color: #6b3fa0;
+}
+
+.bwsm-step__text {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.bwsm-step__title {
+	font-weight: 600;
+	color: #1d2327;
+}
+
+.bwsm-step__summary {
+	font-size: 12px;
+	color: #646970;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.bwsm-step__tools {
+	display: flex;
+	flex: none;
+}
+
+.bwsm-step__tools .components-button {
+	min-width: 28px;
+	padding: 4px;
+}
+
+/* Connectors and add buttons */
+.bwsm-sequence {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+}
+
+.bwsm-add {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	padding: 18px 0;
+	position: relative;
+	width: 100%;
+	flex-wrap: wrap;
+}
+
+.bwsm-add::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 50%;
+	border-left: 2px solid #c3c4c7;
+	z-index: 0;
+}
+
+.bwsm-add > * {
+	position: relative;
+	z-index: 1;
+}
+
+.bwsm-add.is-open::before {
+	display: none;
+}
+
+.bwsm-add__button.components-button {
+	width: 26px;
+	height: 26px;
+	min-width: 26px;
+	padding: 0;
+	border-radius: 50%;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	justify-content: center;
+}
+
+.bwsm-add__button.components-button:hover {
+	border-color: var(--wp-admin-theme-color, #2271b1);
+}
+
+.bwsm-end {
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: #8c8f94;
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 999px;
+	padding: 2px 12px;
+}
+
+.bwsm-branches {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(300px, 1fr));
+	gap: 16px;
+	width: 100%;
+	margin-top: 18px;
+	position: relative;
+}
+
+.bwsm-branch {
+	border: 1px dashed #c3c4c7;
+	border-radius: 6px;
+	padding: 28px 8px 12px;
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+.bwsm-branch .bwsm-trigger,
+.bwsm-branch .bwsm-step {
+	width: 100%;
+	max-width: 340px;
+}
+
+.bwsm-branch__label {
+	position: absolute;
+	top: -10px;
+	left: 50%;
+	transform: translateX(-50%);
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 999px;
+	padding: 1px 12px;
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.bwsm-branch--yesSeq .bwsm-branch__label {
+	color: #00650f;
+	border-color: #68de7c;
+}
+
+.bwsm-branch--noSeq .bwsm-branch__label {
+	color: #8a2424;
+	border-color: #f86368;
+}
+
+/* Run history */
+.bwsm-log {
+	margin: 0;
+	font-family: Menlo, Consolas, monospace;
+	font-size: 12px;
+}
+
+.bwsm-log .is-error {
+	color: #b32d2e;
+}

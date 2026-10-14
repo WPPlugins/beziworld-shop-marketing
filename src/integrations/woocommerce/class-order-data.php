@@ -1,0 +1,203 @@
+<?php
+/**
+ * Trigger context built from WooCommerce orders and carts.
+ *
+ * @package Beziworld\ShopMarketing
+ */
+
+declare(strict_types=1);
+
+namespace Beziworld\ShopMarketing\Integrations\Woocommerce;
+
+use WC_Order;
+use WC_Product;
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+/**
+ * Turns orders and cart snapshots into the fields flows can use as tokens.
+ *
+ * Fields ending in "_html" contain markup built here from escaped values; the
+ * token engine inserts them into email bodies as HTML.
+ */
+final class OrderData
+{
+    public const CONSENT_FIELD = 'beziworld-shop-marketing/consent';
+    public const CONSENT_META  = '_bwsm_marketing_consent';
+
+    /**
+     * Fields of an order trigger.
+     *
+     * @return array<string, mixed>
+     */
+    public static function order_context( WC_Order $order ): array
+    {
+        $products = [];
+        foreach ( $order->get_items() as $item ) {
+            if ( ! $item instanceof \WC_Order_Item_Product ) {
+                continue;
+            }
+            $product = $item->get_product();
+            if ( $product instanceof WC_Product ) {
+                $parent_id              = $product->get_parent_id() > 0 ? $product->get_parent_id() : $product->get_id();
+                $products[ $parent_id ] = wc_get_product( $parent_id ) ?: $product;
+            }
+        }
+
+        $first_product = reset( $products );
+
+        return [
+            'order_id'          => $order->get_id(),
+            'order_number'      => (string) $order->get_order_number(),
+            'email'             => (string) $order->get_billing_email(),
+            'first_name'        => (string) $order->get_billing_first_name(),
+            'last_name'         => (string) $order->get_billing_last_name(),
+            'greeting'          => self::greeting( (string) $order->get_billing_first_name() ),
+            'customer_id'       => (int) $order->get_customer_id(),
+            'status'            => (string) $order->get_status(),
+            'total'             => self::money( (float) $order->get_total(), (string) $order->get_currency() ),
+            'total_raw'         => (float) $order->get_total(),
+            'currency'          => (string) $order->get_currency(),
+            'item_count'        => (int) $order->get_item_count(),
+            'product_names'     => implode( ', ', array_map( static fn( WC_Product $p ): string => $p->get_name(), $products ) ),
+            'items_html'        => self::order_items_html( $order ),
+            'review_url'        => $first_product instanceof WC_Product ? self::review_url( $first_product ) : '',
+            'review_links_html' => self::review_links_html( $products ),
+            'order_url'         => (string) $order->get_view_order_url(),
+            'billing_country'   => (string) $order->get_billing_country(),
+            'marketing_consent' => self::order_consent( $order ),
+        ];
+    }
+
+    /**
+     * Fields of the abandoned cart trigger.
+     *
+     * @param object $cart Row from the carts table.
+     * @return array<string, mixed>
+     */
+    public static function cart_context( object $cart, string $restore_url ): array
+    {
+        $items = json_decode( (string) $cart->contents, true );
+        $items = is_array( $items ) ? $items : [];
+
+        $names = [];
+        $count = 0;
+        foreach ( $items as $item ) {
+            $product = wc_get_product( (int) ( $item['variation_id'] ?? 0 ) ?: (int) ( $item['product_id'] ?? 0 ) );
+            if ( $product instanceof WC_Product ) {
+                $names[] = $product->get_name();
+            }
+            $count += (int) ( $item['quantity'] ?? 0 );
+        }
+
+        return [
+            'cart_id'       => (int) $cart->id,
+            'email'         => (string) $cart->email,
+            'first_name'    => (string) $cart->first_name,
+            'greeting'      => self::greeting( (string) $cart->first_name ),
+            'customer_id'   => (int) $cart->user_id,
+            'cart_total'    => self::money( (float) $cart->total, (string) $cart->currency ),
+            'cart_total_raw' => (float) $cart->total,
+            'currency'      => (string) $cart->currency,
+            'item_count'    => $count,
+            'product_names' => implode( ', ', $names ),
+            'items_html'    => self::cart_items_html( $items, (string) $cart->currency ),
+            'restore_url'   => $restore_url,
+        ];
+    }
+
+    /**
+     * The shopper's marketing consent recorded on an order: "yes" or "no".
+     */
+    public static function order_consent( WC_Order $order ): string
+    {
+        $stored = (string) $order->get_meta( self::CONSENT_META );
+
+        return '' !== $stored ? $stored : 'no';
+    }
+
+    /**
+     * Opening of an email that reads well with or without a first name.
+     */
+    public static function greeting( string $first_name ): string
+    {
+        $first_name = trim( $first_name );
+
+        return '' !== $first_name
+            /* translators: %s: customer's first name. */
+            ? sprintf( __( 'Hi %s,', 'beziworld-shop-marketing' ), $first_name )
+            : __( 'Hello,', 'beziworld-shop-marketing' );
+    }
+
+    /**
+     * Plain-text price, e.g. "149.00 PLN", safe for subjects and text emails.
+     */
+    public static function money( float $amount, string $currency ): string
+    {
+        $decimals = function_exists( 'wc_get_price_decimals' ) ? wc_get_price_decimals() : 2;
+
+        return trim( number_format_i18n( $amount, $decimals ) . ' ' . $currency );
+    }
+
+    public static function review_url( WC_Product $product ): string
+    {
+        $url = (string) get_permalink( $product->get_id() );
+
+        return 'yes' === get_option( 'woocommerce_enable_reviews', 'yes' ) && $product->get_reviews_allowed() ? $url . '#reviews' : $url;
+    }
+
+    private static function order_items_html( WC_Order $order ): string
+    {
+        $rows = '';
+        foreach ( $order->get_items() as $item ) {
+            if ( ! $item instanceof \WC_Order_Item_Product ) {
+                continue;
+            }
+            $rows .= '<tr><td style="padding:6px 0;">' . esc_html( $item->get_name() ) . ' &times; ' . (int) $item->get_quantity() . '</td>'
+                . '<td style="padding:6px 0;text-align:right;">' . esc_html( self::money( (float) $item->get_total(), (string) $order->get_currency() ) ) . '</td></tr>';
+        }
+
+        return '' === $rows ? '' : '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' . $rows . '</table>';
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $items
+     */
+    private static function cart_items_html( array $items, string $currency ): string
+    {
+        $rows = '';
+        foreach ( $items as $item ) {
+            $product = wc_get_product( (int) ( $item['variation_id'] ?? 0 ) ?: (int) ( $item['product_id'] ?? 0 ) );
+            if ( ! $product instanceof WC_Product ) {
+                continue;
+            }
+            $quantity = max( 1, (int) ( $item['quantity'] ?? 1 ) );
+            $rows    .= '<tr><td style="padding:6px 0;">' . esc_html( $product->get_name() ) . ' &times; ' . $quantity . '</td>'
+                . '<td style="padding:6px 0;text-align:right;">' . esc_html( self::money( (float) wc_get_price_to_display( $product ) * $quantity, $currency ) ) . '</td></tr>';
+        }
+
+        return '' === $rows ? '' : '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' . $rows . '</table>';
+    }
+
+    /**
+     * @param array<int, WC_Product> $products
+     */
+    private static function review_links_html( array $products ): string
+    {
+        $links = '';
+        foreach ( $products as $product ) {
+            $links .= '<li style="margin:6px 0;"><a href="' . esc_url( self::review_url( $product ) ) . '">'
+                . esc_html(
+                    sprintf(
+                        /* translators: %s: product name. */
+                        __( 'Review %s', 'beziworld-shop-marketing' ),
+                        $product->get_name()
+                    )
+                ) . '</a></li>';
+        }
+
+        return '' === $links ? '' : '<ul style="padding-left:18px;">' . $links . '</ul>';
+    }
+}
