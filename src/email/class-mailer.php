@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Beziworld\ShopMarketing\Email;
 
 use Beziworld\ShopMarketing\Integrations\Woocommerce\CartAbandonedTrigger;
+use Beziworld\ShopMarketing\Integrations\Woocommerce\OrderStatusChangedTrigger;
 use Beziworld\ShopMarketing\Integrations\Woocommerce\WoocommerceIntegration;
 use Beziworld\ShopMarketing\Repositories\EventRepository;
 use Beziworld\ShopMarketing\Repositories\SuppressionRepository;
@@ -62,6 +63,7 @@ final class Mailer
         WoocommerceIntegration::ORDER_PLACED,
         WoocommerceIntegration::ORDER_PAID,
         WoocommerceIntegration::ORDER_COMPLETED,
+        OrderStatusChangedTrigger::KEY,
     ];
 
     private SuppressionRepository $suppressions;
@@ -161,32 +163,18 @@ final class Mailer
         }
 
         $html    = $this->wrap( '' !== $heading ? $heading : $subject, $body );
-        $headers = [ 'Content-Type: text/html; charset=UTF-8' ];
-
-        $from = $this->from_header();
-        if ( '' !== $from ) {
-            $headers[] = $from;
-        }
+        $headers = $this->base_headers();
 
         if ( '' !== $unsubscribe_url ) {
             $headers[] = 'List-Unsubscribe: <' . esc_url_raw( $unsubscribe_url ) . '>';
             $headers[] = 'List-Unsubscribe-Post: List-Unsubscribe=One-Click';
         }
 
-        $error    = '';
-        $listener = static function ( $wp_error ) use ( &$error ): void {
-            if ( $wp_error instanceof \WP_Error ) {
-                $error = $wp_error->get_error_message();
-            }
-        };
-
         if ( $tracked ) {
             $this->events->record( $flow_id, $run_id, $node_id, EventRepository::TYPE_SENDING );
         }
 
-        add_action( 'wp_mail_failed', $listener );
-        $sent = (bool) wp_mail( $to, wp_specialchars_decode( $subject, ENT_QUOTES ), $html, $headers );
-        remove_action( 'wp_mail_failed', $listener );
+        [ $sent, $error ] = $this->deliver( $to, $subject, $html, $headers );
 
         if ( $sent ) {
             $this->events->record( $flow_id, $run_id, $node_id, EventRepository::TYPE_SENT );
@@ -206,6 +194,99 @@ final class Mailer
                 'reason' => 'mail_failed',
                 'error'  => $error,
             ];
+    }
+
+    /**
+     * The complete HTML of an email as recipients see it, for the editor's preview.
+     *
+     * Links are not rewritten for tracking and no open pixel is added; a
+     * marketing email shows its footer with an inert unsubscribe link.
+     */
+    public function render( string $subject, string $heading, string $body, bool $marketing = true ): string
+    {
+        $body = wpautop( $body );
+
+        if ( $marketing ) {
+            $body .= $this->footer( '#' );
+        }
+
+        return $this->wrap( '' !== $heading ? $heading : $subject, $body );
+    }
+
+    /**
+     * Send a test of an email to the shop's staff.
+     *
+     * Test sends skip the unsubscribe list and the consent rules, are not
+     * recorded in the statistics and carry "[Test]" in the subject.
+     *
+     * @return array<string, mixed> sent (bool), to, and reason when not sent.
+     */
+    public function send_test( string $to, string $subject, string $heading, string $body, bool $marketing = true ): array
+    {
+        $to = sanitize_email( $to );
+
+        if ( '' === $to || ! is_email( $to ) ) {
+            return [
+                'sent'   => false,
+                'reason' => 'invalid_recipient',
+            ];
+        }
+
+        /* translators: %s: the email subject. */
+        $test_subject = sprintf( __( '[Test] %s', 'beziworld-shop-marketing' ), $subject );
+
+        [ $sent, $error ] = $this->deliver( $to, $test_subject, $this->render( $subject, $heading, $body, $marketing ), $this->base_headers() );
+
+        return $sent
+            ? [
+                'sent' => true,
+                'to'   => $to,
+            ]
+            : [
+                'sent'   => false,
+                'to'     => $to,
+                'reason' => 'mail_failed',
+                'error'  => $error,
+            ];
+    }
+
+    /**
+     * Hand a message to wp_mail() and capture the error it reports.
+     *
+     * @param array<int, string> $headers
+     * @return array{0: bool, 1: string} Whether it was accepted, and the error message.
+     */
+    private function deliver( string $to, string $subject, string $html, array $headers ): array
+    {
+        $error    = '';
+        $listener = static function ( $wp_error ) use ( &$error ): void {
+            if ( $wp_error instanceof \WP_Error ) {
+                $error = $wp_error->get_error_message();
+            }
+        };
+
+        add_action( 'wp_mail_failed', $listener );
+        $sent = (bool) wp_mail( $to, wp_specialchars_decode( $subject, ENT_QUOTES ), $html, $headers );
+        remove_action( 'wp_mail_failed', $listener );
+
+        return [ $sent, $error ];
+    }
+
+    /**
+     * Content type and, when configured, the From header.
+     *
+     * @return array<int, string>
+     */
+    private function base_headers(): array
+    {
+        $headers = [ 'Content-Type: text/html; charset=UTF-8' ];
+
+        $from = $this->from_header();
+        if ( '' !== $from ) {
+            $headers[] = $from;
+        }
+
+        return $headers;
     }
 
     /**

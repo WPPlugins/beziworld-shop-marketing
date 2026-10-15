@@ -83,7 +83,45 @@ final class OrderData
             'billing_country'   => (string) $order->get_billing_country(),
             'marketing_consent' => self::order_consent( $order ),
             'locale'            => self::customer_locale( (int) $order->get_customer_id() ),
+            'is_first_order'    => self::is_first_order( $order ) ? 'yes' : 'no',
         ];
+    }
+
+    /**
+     * Whether an order is the customer's first paid order.
+     *
+     * The customer is identified by the account for registered customers and
+     * by the billing email for guests. The order is the first one only while
+     * the customer has no other paid order (a status from
+     * wc_get_is_paid_statuses()), whatever its date or ID; the order's own
+     * status does not matter.
+     */
+    public static function is_first_order( WC_Order $order ): bool
+    {
+        $customer_id = (int) $order->get_customer_id();
+        $email       = (string) $order->get_billing_email();
+
+        if ( $customer_id <= 0 && '' === $email ) {
+            return true;
+        }
+
+        $query = [
+            'limit'   => 1,
+            'return'  => 'ids',
+            'type'    => 'shop_order',
+            'status'  => array_map( static fn( string $status ): string => 'wc-' . $status, wc_get_is_paid_statuses() ),
+            'exclude' => [ $order->get_id() ],
+        ];
+
+        if ( $customer_id > 0 ) {
+            $query['customer_id'] = $customer_id;
+        } else {
+            $query['billing_email'] = $email;
+        }
+
+        $other = wc_get_orders( $query );
+
+        return ! is_array( $other ) || empty( $other );
     }
 
     /**

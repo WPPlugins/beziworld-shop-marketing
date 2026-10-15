@@ -14,6 +14,7 @@ use Beziworld\ShopMarketing\Admin\AdminMenu;
 use Beziworld\ShopMarketing\Admin\SettingsPage;
 use Beziworld\ShopMarketing\Cli\Commands;
 use Beziworld\ShopMarketing\Data\TokenEngine;
+use Beziworld\ShopMarketing\Email\EmailPreview;
 use Beziworld\ShopMarketing\Email\Mailer;
 use Beziworld\ShopMarketing\Email\TrackingEndpoint;
 use Beziworld\ShopMarketing\Engine\ActionRegistry;
@@ -120,6 +121,7 @@ final class Plugin
         $triggers = new TriggerRegistry();
         $actions  = new ActionRegistry();
         $tokens   = new TokenEngine();
+        $mailer   = new Mailer( $suppressions, $events );
         $runner   = new FlowRunner( $flows, $runs, $logs, $actions, $tokens, new ConditionEvaluator( $tokens ) );
 
         $this->services = [
@@ -134,7 +136,8 @@ final class Plugin
             'actions'      => $actions,
             'tokens'       => $tokens,
             'runner'       => $runner,
-            'mailer'       => new Mailer( $suppressions, $events ),
+            'mailer'       => $mailer,
+            'preview'      => new EmailPreview( $triggers, $actions, $tokens, $mailer, $carts ),
             'dispatcher'   => new Dispatcher( $triggers, $flows, $runner ),
             'scheduler'    => new Scheduler( $runs, $runner ),
             'maintenance'  => new Maintenance( $runs, $logs, $events, $carts, $datastore ),
@@ -189,7 +192,7 @@ final class Plugin
             new AdminMenu(),
             new SettingsPage( $s['suppressions'] ),
             new AboutPage(),
-            new RestController( $s['flows'], $s['runs'], $s['logs'], $s['events'], $s['triggers'], $s['actions'] ),
+            new RestController( $s['flows'], $s['runs'], $s['logs'], $s['events'], $s['triggers'], $s['actions'], $s['preview'] ),
             new TrackingEndpoint( $s['events'], $s['suppressions'], $s['runs'] ),
             new Privacy( $s['carts'], $s['runs'], $s['suppressions'], $s['logs'] ),
             $s['dispatcher'],

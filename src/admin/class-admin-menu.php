@@ -119,6 +119,7 @@ final class AdminMenu
                 'currency'    => function_exists( 'get_woocommerce_currency' ) ? get_woocommerce_currency() : '',
                 'cronWarning' => defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON,
                 'trackOpens'  => (bool) Settings::get( 'track_opens' ),
+                'testEmail'   => (string) wp_get_current_user()->user_email,
             ]
         );
     }

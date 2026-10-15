@@ -48,7 +48,7 @@ final class WoocommerceIntegration
      */
     public static function trigger_keys(): array
     {
-        return [ CartAbandonedTrigger::KEY, self::ORDER_PLACED, self::ORDER_PAID, self::ORDER_COMPLETED ];
+        return [ CartAbandonedTrigger::KEY, self::ORDER_PLACED, self::ORDER_PAID, self::ORDER_COMPLETED, OrderStatusChangedTrigger::KEY ];
     }
 
     public function provide( TriggerRegistry $triggers, ActionRegistry $actions ): void
@@ -57,6 +57,7 @@ final class WoocommerceIntegration
         $triggers->add( new OrderTrigger( self::ORDER_PLACED, [ 'woocommerce_checkout_order_processed', 'woocommerce_store_api_checkout_order_processed' ] ) );
         $triggers->add( new OrderTrigger( self::ORDER_PAID, [ 'woocommerce_payment_complete' ] ) );
         $triggers->add( new OrderTrigger( self::ORDER_COMPLETED, [ 'woocommerce_order_status_completed' ] ) );
+        $triggers->add( new OrderStatusChangedTrigger() );
 
         $actions->add( new CreateCouponAction() );
     }
@@ -77,5 +78,6 @@ final class WoocommerceIntegration
     public function stop_order_flows( $order_id ): void
     {
         $this->runs->cancel_by_subject( 'order:' . (int) $order_id );
+        $this->runs->cancel_by_subject_prefix( 'order:' . (int) $order_id . ':' );
     }
 }

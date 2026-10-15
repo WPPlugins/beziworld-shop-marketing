@@ -631,6 +631,141 @@
 		);
 	}
 
+	/**
+	 * Preview and test send of a "Send email" step. Both render the step's
+	 * current, unsaved settings on the server with sample data.
+	 */
+	function EmailTools( props ) {
+		var previewState = useState( null );
+		var busyState = useState( '' );
+		var toState = useState( '' );
+		var messageState = useState( null );
+
+		function payload() {
+			return { trigger_key: props.triggerKey || '', config: props.config || {}, steps: props.steps || {} };
+		}
+
+		function preview() {
+			busyState[ 1 ]( 'preview' );
+			messageState[ 1 ]( null );
+			apiFetch( { path: NS + '/email/preview', method: 'POST', data: payload() } )
+				.then( previewState[ 1 ] )
+				.catch( function ( e ) {
+					messageState[ 1 ]( { status: 'error', text: errorMessage( e ) } );
+				} )
+				.then( function () {
+					busyState[ 1 ]( '' );
+				} );
+		}
+
+		function sendTest() {
+			var data = payload();
+			data.to = toState[ 0 ];
+			busyState[ 1 ]( 'test' );
+			messageState[ 1 ]( null );
+			apiFetch( { path: NS + '/email/test', method: 'POST', data: data } )
+				.then( function ( result ) {
+					messageState[ 1 ]( { status: 'success', text: sprintf( __( 'Test email sent to %s.', 'beziworld-shop-marketing' ), result.to ) } );
+				} )
+				.catch( function ( e ) {
+					messageState[ 1 ]( { status: 'error', text: errorMessage( e ) } );
+				} )
+				.then( function () {
+					busyState[ 1 ]( '' );
+				} );
+		}
+
+		var busy = busyState[ 0 ];
+		var shown = previewState[ 0 ];
+
+		return h(
+			'div',
+			{ className: 'bwsm-email-tools' },
+			h( 'p', { className: 'bwsm-tokens__title' }, __( 'Check this email', 'beziworld-shop-marketing' ) ),
+			h(
+				'div',
+				{ className: 'bwsm-inline' },
+				h( c.Button, { variant: 'secondary', icon: 'visibility', isBusy: 'preview' === busy, disabled: '' !== busy, onClick: preview }, __( 'Preview', 'beziworld-shop-marketing' ) ),
+				h( c.Button, { variant: 'secondary', icon: 'email-alt', isBusy: 'test' === busy, disabled: '' !== busy, onClick: sendTest }, __( 'Send test', 'beziworld-shop-marketing' ) )
+			),
+			h( c.TextControl, {
+				label: __( 'Send test to', 'beziworld-shop-marketing' ),
+				type: 'email',
+				value: toState[ 0 ],
+				placeholder: config.testEmail || '',
+				help: __( 'Test emails are marked [Test], use sample data, skip the unsubscribe list and consent rules and are not counted in the statistics.', 'beziworld-shop-marketing' ),
+				__nextHasNoMarginBottom: true,
+				onChange: toState[ 1 ],
+			} ),
+			messageState[ 0 ]
+				? h(
+						c.Notice,
+						{
+							status: messageState[ 0 ].status,
+							onRemove: function () {
+								messageState[ 1 ]( null );
+							},
+						},
+						messageState[ 0 ].text
+				  )
+				: null,
+			shown
+				? h(
+						c.Modal,
+						{
+							title: sprintf( __( 'Preview: %s', 'beziworld-shop-marketing' ), shown.subject || __( '(no subject)', 'beziworld-shop-marketing' ) ),
+							className: 'bwsm-preview',
+							size: 'large',
+							onRequestClose: function () {
+								previewState[ 1 ]( null );
+							},
+						},
+						h( 'p', { className: 'description' }, shown.source ),
+						h( 'iframe', {
+							className: 'bwsm-preview__frame',
+							title: __( 'Email preview', 'beziworld-shop-marketing' ),
+							sandbox: '',
+							srcDoc: shown.html,
+						} )
+				  )
+				: null
+		);
+	}
+
+	/**
+	 * Settings of a configurable trigger, shown when no step is selected.
+	 */
+	function TriggerSettings( props ) {
+		var trigger = props.trigger;
+		var cfg = props.config || {};
+
+		if ( ! trigger || ! ( trigger.configFields || [] ).length ) {
+			return null;
+		}
+
+		return h(
+			'div',
+			{ className: 'bwsm-trigger-settings' },
+			trigger.configFields.map( function ( field ) {
+				return h( c.SelectControl, {
+					key: field.key,
+					label: field.label,
+					help: field.help,
+					value: String( undefined === cfg[ field.key ] ? field.default || '' : cfg[ field.key ] ),
+					options: Object.keys( field.options || {} ).map( function ( key ) {
+						return { value: key, label: field.options[ key ] };
+					} ),
+					__nextHasNoMarginBottom: true,
+					onChange: function ( value ) {
+						var next = Object.assign( {}, cfg );
+						next[ field.key ] = value;
+						props.onChange( next );
+					},
+				} );
+			} )
+		);
+	}
+
 	function ActionSettings( props ) {
 		var catalog = props.catalog;
 		var node = props.node;
@@ -732,6 +867,7 @@
 			} ),
 			action ? h( 'p', { className: 'description' }, action.description ) : null,
 			fields,
+			'send_email' === node.action ? h( EmailTools, { triggerKey: props.triggerKey, config: cfg, steps: props.precedingSteps } ) : null,
 			action
 				? h( TokenList, {
 						groups: props.tokenGroups,
@@ -894,6 +1030,7 @@
 				{ className: 'bwsm-inspector__empty' },
 				h( 'h2', null, trigger ? trigger.label : __( 'Choose a trigger', 'beziworld-shop-marketing' ) ),
 				h( 'p', null, trigger ? trigger.description : __( 'Pick the event that starts this flow, then add steps below it.', 'beziworld-shop-marketing' ) ),
+				h( TriggerSettings, { trigger: trigger, config: props.triggerConfig, onChange: props.onTriggerConfig } ),
 				h( 'p', { className: 'description' }, __( 'Select a step to edit its settings.', 'beziworld-shop-marketing' ) )
 			);
 		}
@@ -1199,6 +1336,7 @@
 		var savingState = useState( false );
 		var noticeState = useState( null );
 		var tabState = useState( 'design' );
+		var triggerConfigState = useState( {} );
 
 		useEffect(
 			function () {
@@ -1206,6 +1344,7 @@
 					.then( function ( data ) {
 						flowState[ 1 ]( data );
 						treeState[ 1 ]( graphToTree( data.graph ) );
+						triggerConfigState[ 1 ]( ( data.graph && data.graph.trigger_config ) || {} );
 					} )
 					.catch( function ( e ) {
 						noticeState[ 1 ]( { status: 'error', text: errorMessage( e ) } );
@@ -1258,6 +1397,19 @@
 				return groups;
 			},
 			[ flow, tree, selectedState[ 0 ] ]
+		);
+
+		var precedingSteps = useMemo(
+			function () {
+				var steps = {};
+				if ( selectedState[ 0 ] ) {
+					precedingActions( tree, selectedState[ 0 ] ).forEach( function ( node ) {
+						steps[ node.id ] = node.action;
+					} );
+				}
+				return steps;
+			},
+			[ tree, selectedState[ 0 ] ]
 		);
 
 		var tokenLabels = useMemo(
@@ -1354,6 +1506,7 @@
 			savingState[ 1 ]( true );
 			noticeState[ 1 ]( null );
 			var data = { name: flow.name, trigger_key: flow.trigger_key, graph: treeToGraph( tree ) };
+			data.graph.trigger_config = triggerConfigState[ 0 ];
 			if ( status ) {
 				data.status = status;
 			}
@@ -1361,6 +1514,7 @@
 				.then( function ( saved ) {
 					flowState[ 1 ]( saved );
 					treeState[ 1 ]( graphToTree( saved.graph ) );
+					triggerConfigState[ 1 ]( ( saved.graph && saved.graph.trigger_config ) || {} );
 					dirtyState[ 1 ]( false );
 					noticeState[ 1 ]( { status: 'success', text: 'active' === saved.status ? __( 'Saved. The flow is active.', 'beziworld-shop-marketing' ) : __( 'Saved.', 'beziworld-shop-marketing' ) } );
 				} )
@@ -1476,6 +1630,12 @@
 					catalog: catalog,
 					node: selectedInfo ? selectedInfo.node : null,
 					triggerKey: flow.trigger_key,
+					triggerConfig: triggerConfigState[ 0 ],
+					onTriggerConfig: function ( next ) {
+						triggerConfigState[ 1 ]( next );
+						dirtyState[ 1 ]( true );
+					},
+					precedingSteps: precedingSteps,
 					tokenGroups: tokenGroups,
 					onChange: updateNode,
 				} )

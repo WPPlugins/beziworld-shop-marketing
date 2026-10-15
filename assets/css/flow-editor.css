@@ -96,14 +96,34 @@
 	gap: 16px;
 }
 
-.bwsm-recipe h3 {
-	margin: 0 0 8px;
+/* Recipe cards: title, description and action stacked, the action at the bottom. */
+.bw-ui .bwsm-recipe {
+	display: flex;
+	flex-direction: column;
+}
+
+.bw-ui .bwsm-recipe > div,
+.bw-ui .bwsm-recipe .components-card__body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.bw-ui.bw-ui--wp .bwsm-recipe h3 {
+	margin: 0;
 	font-size: 15px;
 }
 
-.bwsm-recipe p {
+.bw-ui .bwsm-recipe p {
+	flex: 1;
+	margin: 0;
 	color: var(--bw-muted);
-	min-height: 60px;
+}
+
+.bw-ui .bwsm-recipe .components-button {
+	align-self: flex-start;
+	margin-top: 4px;
 }
 
 .bwsm-recipe.is-disabled {
@@ -538,4 +558,31 @@
 .bw-ui.bw-ui--wp .bwsm-app .bwsm-section-title {
 	margin: 32px 0 12px;
 	font-size: 16.5px;
+}
+
+/* Email preview and test send in the "Send email" step */
+.bwsm-email-tools {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin-top: 16px;
+}
+
+.bwsm-trigger-settings {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin-top: 16px;
+}
+
+/*
+ * The modal is rendered outside the kit's scope, where the kit tokens are not
+ * defined, so the frame border takes the text colour (currentColor).
+ */
+.bwsm-preview__frame {
+	display: block;
+	width: 100%;
+	height: 70vh;
+	border: 1px solid;
+	border-radius: 4px;
 }

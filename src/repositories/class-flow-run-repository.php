@@ -294,6 +294,34 @@ KEY email (email)";
     }
 
     /**
+     * Cancel every pending run whose subject starts with a prefix, for
+     * example "order:12:" for the runs of one order's status changes.
+     *
+     * @return int Number of runs cancelled.
+     */
+    public function cancel_by_subject_prefix( string $prefix ): int
+    {
+        if ( '' === $prefix ) {
+            return 0;
+        }
+
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table update served by the subject index.
+        return (int) $wpdb->query(
+            $wpdb->prepare(
+                'UPDATE %i SET status = %s, next_run_at = NULL, updated_at = %s WHERE subject LIKE %s AND status IN ( %s, %s )',
+                $this->table(),
+                self::STATUS_CANCELLED,
+                $this->now(),
+                $wpdb->esc_like( $prefix ) . '%',
+                self::STATUS_RUNNING,
+                self::STATUS_WAITING
+            )
+        );
+    }
+
+    /**
      * Cancel every pending run addressed to an email (after an unsubscribe).
      */
     public function cancel_for_email( string $email ): int

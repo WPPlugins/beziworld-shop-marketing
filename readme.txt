@@ -4,7 +4,7 @@ Tags: abandoned cart, marketing automation, woocommerce, review request, email m
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.0
+Stable tag: 0.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -95,6 +95,12 @@ By default flows, statistics, saved carts and the unsubscribe list are kept, so 
 
 == Changelog ==
 
+= 0.5.0 =
+* New: email preview and test send in the flow editor. The preview shows the email in the WooCommerce template with data from your latest order or saved cart; test emails use invented sample data only, are marked [Test], skip consent and unsubscribe rules and are not counted in the statistics (at most 10 per 10 minutes).
+* New: trigger "Order status changed" with a target status and an optional previous status; cancelled, refunded or failed orders stop waiting steps.
+* New: recipe "Thank you after the first order", sent only for a customer's first paid order.
+* Improved: recipe cards keep their action button at the bottom with consistent spacing.
+
 = 0.4.0 =
 * New: a redesigned admin interface shared by all Beziworld plugins: a header with the plugin version and a dark, light or automatic theme, and tabs between the Flows, Settings and About screens. The sidebar keeps a single "Shop Marketing" entry; every screen stays at its address.
 * New: marketing emails of abandoned cart and order flows are sent only to customers who gave consent (setting "Marketing consent", on by default, including existing sites). Emails not marked as marketing are unaffected. If your order flows send to customers without consent, they now stop: review this setting after updating.
@@ -136,6 +142,9 @@ By default flows, statistics, saved carts and the unsubscribe list are kept, so 
 * Initial release: the automation engine, custom tables, REST API, WP-CLI commands and an overview screen.
 
 == Upgrade Notice ==
+
+= 0.5.0 =
+Email preview and test send, a new order status trigger and a first-order thank-you recipe.
 
 = 0.4.0 =
 Marketing emails of cart and order flows now require customer consent (on by default), flows no longer send inside checkout and failed emails are retried. Review the Marketing consent setting after updating. The database is upgraded automatically.

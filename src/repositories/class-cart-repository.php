@@ -267,6 +267,19 @@ KEY email (email)";
     }
 
     /**
+     * The most recently saved cart, for the editor's email preview.
+     */
+    public function latest(): ?object
+    {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table read.
+        $row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i ORDER BY id DESC LIMIT 1', $this->table() ) );
+
+        return $row instanceof \stdClass ? $row : null;
+    }
+
+    /**
      * Carts of an email, for the personal data exporter.
      *
      * @return array<int, object>

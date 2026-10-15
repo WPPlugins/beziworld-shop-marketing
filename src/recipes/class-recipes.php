@@ -185,6 +185,51 @@ final class Recipes
                     ],
                 ],
             ],
+            'first_order'    => [
+                'name'         => __( 'Thank you after the first order', 'beziworld-shop-marketing' ),
+                'description'  => __( 'When a customer\'s first order is completed, sends a personal thank-you. Later orders of the same customer are skipped.', 'beziworld-shop-marketing' ),
+                'requires_woo' => true,
+                'trigger'      => WoocommerceIntegration::ORDER_COMPLETED,
+                'graph'        => [
+                    'start' => 'first',
+                    'nodes' => [
+                        'first'  => [
+                            'type'   => 'condition',
+                            'config' => [
+                                'logic' => 'and',
+                                'rules' => [
+                                    [
+                                        'left'  => '{{trigger.is_first_order}}',
+                                        'op'    => '==',
+                                        'right' => 'yes',
+                                    ],
+                                ],
+                            ],
+                            'yes'    => 'thanks',
+                            'no'     => '',
+                        ],
+                        'thanks' => [
+                            'type'   => 'action',
+                            'action' => 'send_email',
+                            'config' => [
+                                'to'        => '{{trigger.email}}',
+                                'subject'   => __( 'Thank you for your first order', 'beziworld-shop-marketing' ),
+                                'heading'   => __( 'Thank you for choosing us', 'beziworld-shop-marketing' ),
+                                'body'      => self::paragraphs(
+                                    [
+                                        '{{trigger.greeting}}',
+                                        /* translators: Keep the {{trigger.order_number}} token unchanged. */
+                                        __( 'Your first order #{{trigger.order_number}} is on its way to you. Thank you for your trust.', 'beziworld-shop-marketing' ),
+                                        __( 'If anything is not right, just reply to this email and we will help.', 'beziworld-shop-marketing' ),
+                                    ]
+                                ) . "{{trigger.items_html}}\n",
+                                'marketing' => true,
+                            ],
+                            'next'   => '',
+                        ],
+                    ],
+                ],
+            ],
             'welcome'        => [
                 'name'         => __( 'Welcome email', 'beziworld-shop-marketing' ),
                 'description'  => __( 'Greets every new customer account with a link to the account page.', 'beziworld-shop-marketing' ),

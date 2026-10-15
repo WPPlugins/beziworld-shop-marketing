@@ -26,13 +26,17 @@ function bwsm_uninstall_site(): void
     wp_clear_scheduled_hook( 'bwsm_run_due_flows' );
     wp_clear_scheduled_hook( 'bwsm_daily_maintenance' );
 
+    global $wpdb;
+
+    // Test send counters are runtime state, removed regardless of the data setting.
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Removes the plugin's own counter rows.
+    $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s', $wpdb->options, $wpdb->esc_like( 'bwsm_test_quota_' ) . '%' ) );
+
     $bwsm_settings = get_option( 'bwsm_settings', [] );
 
     if ( ! is_array( $bwsm_settings ) || empty( $bwsm_settings['delete_data_on_uninstall'] ) ) {
         return;
     }
-
-    global $wpdb;
 
     foreach ( [ 'flows', 'flow_runs', 'flow_logs', 'datastore', 'events', 'suppressions', 'carts' ] as $bwsm_suffix ) {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Removes the plugin's own tables on uninstall, as opted in by the site owner.

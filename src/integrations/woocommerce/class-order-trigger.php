@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Beziworld\ShopMarketing\Integrations\Woocommerce;
 
 use Beziworld\ShopMarketing\Engine\Contracts\Trigger;
+use Beziworld\ShopMarketing\Repositories\FlowRepository;
 use WC_Order;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -78,7 +79,13 @@ final class OrderTrigger implements Trigger
 
     public function register( callable $dispatch ): void
     {
-        $handler = static function ( $order_or_id ) use ( $dispatch ): void {
+        $key     = $this->key;
+        $handler = static function ( $order_or_id ) use ( $dispatch, $key ): void {
+            // The order context costs queries; it is built only while a flow listens.
+            if ( ! FlowRepository::is_trigger_active( $key ) ) {
+                return;
+            }
+
             $order = $order_or_id instanceof WC_Order ? $order_or_id : wc_get_order( (int) $order_or_id );
 
             if ( ! $order instanceof WC_Order || $order instanceof \WC_Order_Refund ) {
@@ -95,6 +102,16 @@ final class OrderTrigger implements Trigger
     }
 
     public function fields(): array
+    {
+        return self::order_fields();
+    }
+
+    /**
+     * Fields of the order context, shared by every order trigger.
+     *
+     * @return array<string, string>
+     */
+    public static function order_fields(): array
     {
         return [
             'order_id'          => __( 'Order ID', 'beziworld-shop-marketing' ),
@@ -116,6 +133,7 @@ final class OrderTrigger implements Trigger
             'order_url'         => __( 'Order page URL', 'beziworld-shop-marketing' ),
             'billing_country'   => __( 'Billing country', 'beziworld-shop-marketing' ),
             'marketing_consent' => __( 'Marketing consent (yes or no)', 'beziworld-shop-marketing' ),
+            'is_first_order'    => __( 'First order of the customer (yes or no)', 'beziworld-shop-marketing' ),
         ];
     }
 }

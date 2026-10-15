@@ -1442,3 +1442,157 @@ msgid "Marketing consent records were removed from %d order."
 msgid_plural "Marketing consent records were removed from %d orders."
 msgstr[0] ""
 msgstr[1] ""
+
+#: src/integrations/woocommerce/class-order-trigger.php
+msgid "First order of the customer (yes or no)"
+msgstr ""
+
+#: src/integrations/woocommerce/class-order-status-changed-trigger.php
+msgid "Order status changed"
+msgstr ""
+
+#: src/integrations/woocommerce/class-order-status-changed-trigger.php
+msgid "An order moves to the chosen status, optionally only from a chosen previous status."
+msgstr ""
+
+#: src/integrations/woocommerce/class-order-status-changed-trigger.php
+msgid "To status"
+msgstr ""
+
+#: src/integrations/woocommerce/class-order-status-changed-trigger.php
+msgid "From status"
+msgstr ""
+
+#: src/integrations/woocommerce/class-order-status-changed-trigger.php
+msgid "Any status"
+msgstr ""
+
+#: src/integrations/woocommerce/class-order-status-changed-trigger.php
+msgid "Optional: start the flow only when the order leaves this status."
+msgstr ""
+
+#: src/integrations/woocommerce/class-order-status-changed-trigger.php
+msgid "Previous status"
+msgstr ""
+
+#: src/integrations/woocommerce/class-order-status-changed-trigger.php
+msgid "New status"
+msgstr ""
+
+#: src/recipes/class-recipes.php
+msgid "Thank you after the first order"
+msgstr ""
+
+#: src/recipes/class-recipes.php
+msgid "When a customer's first order is completed, sends a personal thank-you. Later orders of the same customer are skipped."
+msgstr ""
+
+#: src/recipes/class-recipes.php
+msgid "Thank you for your first order"
+msgstr ""
+
+#: src/recipes/class-recipes.php
+msgid "Thank you for choosing us"
+msgstr ""
+
+#. translators: Keep the {{trigger.order_number}} token unchanged.
+#: src/recipes/class-recipes.php
+msgid "Your first order #{{trigger.order_number}} is on its way to you. Thank you for your trust."
+msgstr ""
+
+#: src/recipes/class-recipes.php
+msgid "If anything is not right, just reply to this email and we will help."
+msgstr ""
+
+#. translators: %s: the email subject.
+#: src/email/class-mailer.php
+#, php-format
+msgid "[Test] %s"
+msgstr ""
+
+#. translators: %s: order number.
+#: src/email/class-email-preview.php
+#, php-format
+msgid "Sample data from order #%s."
+msgstr ""
+
+#: src/email/class-email-preview.php
+msgid "Sample data from the most recent saved cart."
+msgstr ""
+
+#: src/email/class-email-preview.php
+msgid "Built-in sample data."
+msgstr ""
+
+#: src/rest/class-rest-controller.php
+msgid "The email preview is not available."
+msgstr ""
+
+#: src/rest/class-rest-controller.php
+msgid "Enter a valid email address for the test."
+msgstr ""
+
+#. translators: 1: number of test emails, 2: number of minutes.
+#: src/rest/class-rest-controller.php
+#, php-format
+msgid "You can send at most %1$d test emails in %2$d minutes. Please wait a moment."
+msgstr ""
+
+#: src/rest/class-rest-controller.php
+msgid "The test email could not be sent. Check the email settings of the site."
+msgstr ""
+
+#: assets/js/flow-editor.js
+#, php-format
+msgid "Test email sent to %s."
+msgstr ""
+
+#: assets/js/flow-editor.js
+msgid "Check this email"
+msgstr ""
+
+#: assets/js/flow-editor.js
+msgid "Preview"
+msgstr ""
+
+#: assets/js/flow-editor.js
+msgid "Send test"
+msgstr ""
+
+#: assets/js/flow-editor.js
+msgid "Send test to"
+msgstr ""
+
+#: assets/js/flow-editor.js
+msgid "Test emails are marked [Test], use sample data, skip the unsubscribe list and consent rules and are not counted in the statistics."
+msgstr ""
+
+#: assets/js/flow-editor.js
+#, php-format
+msgid "Preview: %s"
+msgstr ""
+
+#: assets/js/flow-editor.js
+msgid "Email preview"
+msgstr ""
+
+#. translators: %s: name of the trigger setting.
+#: src/rest/class-rest-controller.php
+#, php-format
+msgid "The trigger setting \"%s\" has a value that is not available."
+msgstr ""
+
+#: src/email/class-email-preview.php
+msgctxt "sample first name in test emails"
+msgid "Alex"
+msgstr ""
+
+#: src/email/class-email-preview.php
+msgctxt "sample last name in test emails"
+msgid "Sample"
+msgstr ""
+
+#: src/email/class-email-preview.php
+msgctxt "sample product name in test emails"
+msgid "Sample product"
+msgstr ""
