@@ -4,7 +4,7 @@ Tags: abandoned cart, marketing automation, woocommerce, review request, email m
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.5.0
+Stable tag: 0.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -95,6 +95,10 @@ By default flows, statistics, saved carts and the unsubscribe list are kept, so 
 
 == Changelog ==
 
+= 0.5.1 =
+* Polish translation included: the admin screens, the flow editor and the storefront messages follow the site language. Language packs from translate.wordpress.org take precedence when available.
+* Spacing refinements in the admin screens.
+
 = 0.5.0 =
 * New: email preview and test send in the flow editor. The preview shows the email in the WooCommerce template with data from your latest order or saved cart; test emails use invented sample data only, are marked [Test], skip consent and unsubscribe rules and are not counted in the statistics (at most 10 per 10 minutes).
 * New: trigger "Order status changed" with a target status and an optional previous status; cancelled, refunded or failed orders stop waiting steps.
@@ -142,6 +146,9 @@ By default flows, statistics, saved carts and the unsubscribe list are kept, so 
 * Initial release: the automation engine, custom tables, REST API, WP-CLI commands and an overview screen.
 
 == Upgrade Notice ==
+
+= 0.5.1 =
+Adds the Polish translation.
 
 = 0.5.0 =
 Email preview and test send, a new order status trigger and a first-order thank-you recipe.

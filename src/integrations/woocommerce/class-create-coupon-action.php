@@ -172,7 +172,6 @@ final class CreateCouponAction implements Action
                 'fields'           => 'ids',
                 'posts_per_page'   => 1,
                 'no_found_rows'    => true,
-                'suppress_filters' => true,
                 // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Looked up once per coupon step.
                 'meta_key'         => self::STEP_META,
                 // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- See above.
@@ -240,7 +239,6 @@ final class CreateCouponAction implements Action
                 'fields'           => 'ids',
                 'posts_per_page'   => $limit,
                 'no_found_rows'    => true,
-                'suppress_filters' => true,
                 // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Daily clean-up limited to coupons created by the plugin.
                 'meta_query'       => [
                     'relation' => 'AND',

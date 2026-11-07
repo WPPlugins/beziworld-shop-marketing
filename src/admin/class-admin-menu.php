@@ -108,7 +108,7 @@ final class AdminMenu
             true
         );
 
-        wp_set_script_translations( 'bwsm-editor', 'beziworld-shop-marketing' );
+        wp_set_script_translations( 'bwsm-editor', 'beziworld-shop-marketing', BWSM_PLUGIN_DIR . 'languages' );
 
         wp_localize_script(
             'bwsm-editor',

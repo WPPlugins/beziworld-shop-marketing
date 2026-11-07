@@ -1063,10 +1063,15 @@
 	color: var(--bw-muted);
 }
 
-.bw-empty__title {
+.bw-ui .bw-empty__title {
 	font-size: 16px;
 	color: var(--bw-ink);
 	margin-bottom: 6px;
+}
+
+/* The action below the empty-state text stands apart from it. */
+.bw-ui .bw-empty > :where(:not(.bw-empty__title) + *) {
+	margin-top: var(--bw-space-4);
 }
 
 /* Footer */
@@ -2595,4 +2600,40 @@
 .bw-ui.bw-ui--wp .tablenav .tablenav-paging-text {
 	margin: 0 var(--bw-space-1);
 	white-space: nowrap;
+}
+
+/**
+ * Vertical rhythm inside cards.
+ *
+ * The kit resets paragraph margins, so blocks placed directly in a card, or
+ * directly in a form that fills a card, would otherwise touch: a button row
+ * and the list below it, filters and a table, a status line and its button.
+ * Every visible block after the first one is separated by one spacing step.
+ * Titles, leads and eyebrows keep their own tighter spacing; hidden inputs,
+ * scripts and empty live regions neither receive nor cause a gap. Adjoining
+ * vertical margins collapse, so a block that already carries a larger margin
+ * keeps it. A form counts as a card body only when it holds block content
+ * (paragraphs, tables, headings, lists), so inline filter rows built as forms
+ * keep their alignment. The selectors sit inside :where(), which keeps the
+ * rule as weak as two classes, so any component can still define its own
+ * spacing.
+ */
+.bw-ui .bw-card > :where(:not(input[type="hidden"], script, style, template, .bw-eyebrow, div:empty, span:empty, p:empty) ~ :not(.bw-card__title, .bw-card__lead, .bw-eyebrow, input[type="hidden"], script, style, template, div:empty, span:empty, p:empty)),
+.bw-ui .bw-card > form:where(:has(> :is(p, table, h2, h3, ul, ol, fieldset))) > :where(:not(input[type="hidden"], script, style, template, div:empty, span:empty, p:empty) ~ :not(input[type="hidden"], script, style, template, div:empty, span:empty, p:empty)) {
+	margin-top: var(--bw-space-4);
+}
+
+/*
+ * Settings tables and core buttons reset their own margins at a higher
+ * specificity; placed after an intro or a button row they keep the same step.
+ */
+.bw-ui.bw-ui--wp .bw-card > :where(:not(input[type="hidden"], script, style, template, .bw-eyebrow, div:empty, span:empty, p:empty) ~ :is(.form-table, .button)),
+.bw-ui.bw-ui--wp .bw-card > form:where(:has(> :is(p, table, h2, h3, ul, ol, fieldset))) > :where(:not(input[type="hidden"], script, style, template, div:empty, span:empty, p:empty) ~ :is(.form-table, .button)) {
+	margin-top: var(--bw-space-4);
+}
+
+/* A section heading inside a card opens a new group with a wider gap. */
+.bw-ui.bw-ui--wp .bw-body .bw-card > :where(:not(input[type="hidden"], script, style, template, .bw-eyebrow, div:empty, span:empty, p:empty) ~ :is(h2, h3):not(.bw-card__title)),
+.bw-ui.bw-ui--wp .bw-body .bw-card > form:where(:has(> :is(p, table, h2, h3, ul, ol, fieldset))) > :where(:not(input[type="hidden"], script, style, template, div:empty, span:empty, p:empty) ~ :is(h2, h3)) {
+	margin-top: var(--bw-space-5);
 }
