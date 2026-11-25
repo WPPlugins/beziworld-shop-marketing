@@ -16,7 +16,7 @@
 	var lastPayload = '';
 
 	function send() {
-		var email = $.trim( $( '#billing_email' ).val() || '' );
+		var email = String( $( '#billing_email' ).val() || '' ).trim();
 		var consent = $( '#' + settings.field ).is( ':checked' );
 		var payload = JSON.stringify( [ email, consent ] );
 
@@ -28,7 +28,7 @@
 		$.post( settings.url, {
 			nonce: settings.nonce,
 			email: email,
-			first_name: $.trim( $( '#billing_first_name' ).val() || '' ),
+			first_name: String( $( '#billing_first_name' ).val() || '' ).trim(),
 			consent: consent ? 1 : 0
 		} );
 	}

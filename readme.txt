@@ -4,7 +4,7 @@ Tags: abandoned cart, marketing automation, woocommerce, review request, email m
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.5.2
+Stable tag: 0.5.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -95,6 +95,10 @@ By default flows, statistics, saved carts and the unsubscribe list are kept, so 
 
 == Changelog ==
 
+= 0.5.3 =
+* Compatibility with the upcoming jQuery 4: the classic checkout script no longer uses the removed jQuery.trim().
+* Tested with WordPress 7.2.
+
 = 0.5.2 =
 * German translation included: the admin screens, the flow editor and the storefront messages follow the site language. Language packs from translate.wordpress.org take precedence when available.
 
@@ -149,6 +153,9 @@ By default flows, statistics, saved carts and the unsubscribe list are kept, so 
 * Initial release: the automation engine, custom tables, REST API, WP-CLI commands and an overview screen.
 
 == Upgrade Notice ==
+
+= 0.5.3 =
+Prepares the classic checkout script for jQuery 4 and confirms WordPress 7.2 compatibility.
 
 = 0.5.2 =
 Adds the German translation.
