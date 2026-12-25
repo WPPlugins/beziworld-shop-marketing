@@ -36,6 +36,11 @@ final class OrderData
     public const CONSENT_SOURCE_META = '_bwsm_marketing_consent_source';
 
     /**
+     * Language the shopper used at checkout, for orders of guests.
+     */
+    public const LOCALE_META = '_bwsm_locale';
+
+    /**
      * Consent sources: the block checkout and the classic (shortcode) checkout.
      */
     public const SOURCE_BLOCK   = 'checkout_block';
@@ -82,7 +87,7 @@ final class OrderData
             'order_url'         => (string) $order->get_view_order_url(),
             'billing_country'   => (string) $order->get_billing_country(),
             'marketing_consent' => self::order_consent( $order ),
-            'locale'            => self::customer_locale( (int) $order->get_customer_id() ),
+            'locale'            => self::order_locale( $order ),
             'is_first_order'    => self::is_first_order( $order ) ? 'yes' : 'no',
         ];
     }
@@ -188,6 +193,17 @@ final class OrderData
     }
 
     /**
+     * The language to write to the customer of an order in: the one chosen in
+     * the customer's profile, otherwise the one used at checkout.
+     */
+    public static function order_locale( WC_Order $order ): string
+    {
+        $locale = self::customer_locale( (int) $order->get_customer_id() );
+
+        return '' !== $locale ? $locale : (string) $order->get_meta( self::LOCALE_META );
+    }
+
+    /**
      * The shopper's marketing consent recorded on an order: "yes" or "no".
      */
     public static function order_consent( WC_Order $order ): string
@@ -227,6 +243,10 @@ final class OrderData
         return 'yes' === get_option( 'woocommerce_enable_reviews', 'yes' ) && $product->get_reviews_allowed() ? $url . '#reviews' : $url;
     }
 
+    /**
+     * Items with their line totals. Amounts include or exclude tax according to
+     * the shop's setting for orders, like in the order emails of WooCommerce.
+     */
     private static function order_items_html( WC_Order $order ): string
     {
         $rows = '';
@@ -235,7 +255,7 @@ final class OrderData
                 continue;
             }
             $rows .= '<tr><td style="padding:6px 0;">' . esc_html( $item->get_name() ) . ' &times; ' . (int) $item->get_quantity() . '</td>'
-                . '<td style="padding:6px 0;text-align:right;">' . esc_html( self::money( (float) $item->get_total(), (string) $order->get_currency() ) ) . '</td></tr>';
+                . '<td style="padding:6px 0;text-align:right;">' . wp_kses_post( (string) $order->get_formatted_line_subtotal( $item ) ) . '</td></tr>';
         }
 
         return '' === $rows ? '' : '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' . $rows . '</table>';

@@ -27,22 +27,30 @@ final class Settings
     /**
      * Default value of every setting.
      *
+     * The defaults describe a site that used the plugin before a setting
+     * existed; settings a new site starts with are written by the installer.
+     *
      * @return array<string, mixed>
      */
     public static function defaults(): array
     {
         return [
-            'abandon_after_minutes'    => 60,
-            'consent_label'            => '',
-            'consent_required'         => true,
-            'sender_name'              => '',
-            'sender_email'             => '',
-            'track_opens'              => false,
-            'track_clicks'             => true,
-            'log_retention_days'       => 90,
-            'run_retention_days'       => 180,
-            'cart_retention_days'      => 30,
-            'delete_data_on_uninstall' => false,
+            'abandon_after_minutes'         => 60,
+            'consent_label'                 => '',
+            'consent_required'              => true,
+            'sender_name'                   => '',
+            'sender_email'                  => '',
+            'reply_to'                      => '',
+            'registration_consent_required' => false,
+            'registration_consent_label'    => '',
+            'hourly_limit'                  => 0,
+            'alert_email'                   => '',
+            'track_opens'                   => false,
+            'track_clicks'                  => true,
+            'log_retention_days'            => 90,
+            'run_retention_days'            => 180,
+            'cart_retention_days'           => 30,
+            'delete_data_on_uninstall'      => false,
         ];
     }
 
@@ -86,21 +94,41 @@ final class Settings
             return max( $min, min( $max, $value ) );
         };
 
-        $email = isset( $input['sender_email'] ) ? sanitize_email( (string) $input['sender_email'] ) : '';
+        $email = static function ( string $key ) use ( $input ): string {
+            $value = isset( $input[ $key ] ) ? sanitize_email( (string) $input[ $key ] ) : '';
+            return is_email( $value ) ? $value : '';
+        };
 
         return [
-            'abandon_after_minutes'    => $int( 'abandon_after_minutes', 15, 1440 ),
-            'consent_label'            => isset( $input['consent_label'] ) ? sanitize_text_field( (string) $input['consent_label'] ) : '',
-            'consent_required'         => ! empty( $input['consent_required'] ),
-            'sender_name'              => isset( $input['sender_name'] ) ? sanitize_text_field( (string) $input['sender_name'] ) : '',
-            'sender_email'             => is_email( $email ) ? $email : '',
-            'track_opens'              => ! empty( $input['track_opens'] ),
-            'track_clicks'             => ! empty( $input['track_clicks'] ),
-            'log_retention_days'       => $int( 'log_retention_days', 0, 3650 ),
-            'run_retention_days'       => $int( 'run_retention_days', 0, 3650 ),
-            'cart_retention_days'      => $int( 'cart_retention_days', 1, 365 ),
-            'delete_data_on_uninstall' => ! empty( $input['delete_data_on_uninstall'] ),
+            'abandon_after_minutes'         => $int( 'abandon_after_minutes', 15, 1440 ),
+            'consent_label'                 => isset( $input['consent_label'] ) ? sanitize_text_field( (string) $input['consent_label'] ) : '',
+            'consent_required'              => ! empty( $input['consent_required'] ),
+            'sender_name'                   => isset( $input['sender_name'] ) ? sanitize_text_field( (string) $input['sender_name'] ) : '',
+            'sender_email'                  => $email( 'sender_email' ),
+            'reply_to'                      => $email( 'reply_to' ),
+            'registration_consent_required' => ! empty( $input['registration_consent_required'] ),
+            'registration_consent_label'    => isset( $input['registration_consent_label'] ) ? sanitize_text_field( (string) $input['registration_consent_label'] ) : '',
+            'hourly_limit'                  => $int( 'hourly_limit', 0, 100000 ),
+            'alert_email'                   => $email( 'alert_email' ),
+            'track_opens'                   => ! empty( $input['track_opens'] ),
+            'track_clicks'                  => ! empty( $input['track_clicks'] ),
+            'log_retention_days'            => $int( 'log_retention_days', 0, 3650 ),
+            'run_retention_days'            => $int( 'run_retention_days', 0, 3650 ),
+            'cart_retention_days'           => $int( 'cart_retention_days', 1, 365 ),
+            'delete_data_on_uninstall'      => ! empty( $input['delete_data_on_uninstall'] ),
         ];
+    }
+
+    /**
+     * The consent label shown on the registration form, falling back to the translated default.
+     */
+    public static function registration_consent_label(): string
+    {
+        $label = (string) self::get( 'registration_consent_label' );
+
+        return '' !== $label
+            ? $label
+            : __( 'Email me news and offers from this shop. I can unsubscribe at any time.', 'beziworld-shop-marketing' );
     }
 
     /**

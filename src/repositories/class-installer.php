@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Beziworld\ShopMarketing\Repositories;
 
+use Beziworld\ShopMarketing\Settings;
+
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
@@ -25,9 +27,20 @@ final class Installer
     /**
      * Bump whenever any repository schema changes.
      */
-    public const DB_VERSION = '3';
+    public const DB_VERSION = '4';
 
     public const OPTION = 'bwsm_db_version';
+
+    /**
+     * Timestamp of the upgrade that taught the "order paid" trigger to follow
+     * order statuses; see {@see \Beziworld\ShopMarketing\Integrations\Woocommerce\OrderTrigger}.
+     */
+    public const PAID_SINCE_OPTION = 'bwsm_order_paid_since';
+
+    /**
+     * Seconds a request waits for another one that is upgrading the tables.
+     */
+    private const LOCK_TIMEOUT = 20;
 
     /**
      * Tables of releases 0.1 and 0.2 (prefix `bzf_`) and the columns they share
@@ -42,11 +55,21 @@ final class Installer
 
     public static function install(): void
     {
+        $previous = (string) get_option( self::OPTION, '' );
+        $fresh    = '' === $previous && false === get_option( Settings::OPTION ) && ! self::table_exists( ( new FlowRepository() )->table() )
+            && ! self::table_exists( $GLOBALS['wpdb']->prefix . 'bzf_flows' );
+
         foreach ( self::repositories() as $repository ) {
             $repository->install();
         }
 
         self::migrate_legacy_tables();
+
+        if ( $fresh ) {
+            self::seed_settings();
+        } elseif ( version_compare( $previous, '4', '<' ) ) {
+            self::upgrade_to_4();
+        }
 
         ( new FlowRepository() )->refresh_active_triggers();
 
@@ -65,7 +88,85 @@ final class Installer
             return;
         }
 
-        self::install();
+        // Simultaneous requests after an update: one upgrades, the others wait for it.
+        $locked = self::lock();
+
+        try {
+            wp_cache_delete( self::OPTION, 'options' );
+            wp_cache_delete( 'notoptions', 'options' );
+
+            if ( get_option( self::OPTION ) !== self::DB_VERSION ) {
+                self::install();
+            }
+        } finally {
+            if ( $locked ) {
+                self::unlock();
+            }
+        }
+    }
+
+    /**
+     * Settings of a new site that differ from the defaults. The defaults keep
+     * the behaviour of sites that used the plugin before a setting existed.
+     */
+    private static function seed_settings(): void
+    {
+        add_option( Settings::OPTION, array_merge( Settings::defaults(), [ 'registration_consent_required' => true ] ) );
+    }
+
+    /**
+     * Prepare the data of an existing site for schema version 4.
+     *
+     * Runs in progress are kept. Where a flow has more than one unfinished run
+     * about the same cart or order, only the oldest one continues, so nobody
+     * receives a message twice. Runs created earlier need no dedupe key: the
+     * check for an existing run about the subject finds them.
+     *
+     * The time of the upgrade is stored once. Orders placed before it start
+     * the "order paid" flows only through the payment event they always used,
+     * so completing a backlog of old orders does not send belated messages.
+     */
+    private static function upgrade_to_4(): void
+    {
+        ( new FlowRunRepository() )->cancel_duplicates();
+
+        add_option( self::PAID_SINCE_OPTION, time(), '', false );
+    }
+
+    /**
+     * Take the upgrade lock of this site.
+     *
+     * Databases without named locks (the SQLite integration) return no result
+     * and the upgrade runs without the lock; every step of it can be repeated.
+     */
+    private static function lock(): bool
+    {
+        global $wpdb;
+
+        $suppress = $wpdb->suppress_errors( true );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Named database lock.
+        $locked = '1' === (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, %d )', self::lock_name(), self::LOCK_TIMEOUT ) );
+        $wpdb->suppress_errors( $suppress );
+
+        return $locked;
+    }
+
+    private static function unlock(): void
+    {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Named database lock.
+        $wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', self::lock_name() ) );
+    }
+
+    /**
+     * Name of the lock: unique per database and site, within the 64 characters MySQL allows.
+     */
+    private static function lock_name(): string
+    {
+        global $wpdb;
+
+        return 'bwsm_' . md5( DB_NAME . '|' . $wpdb->prefix );
     }
 
     /**

@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Settings API screen for the single `bwsm_settings` option: abandoned cart
- * timing and consent wording, the sender, tracking, data retention and what
+ * timing and consent wording, the sender and sending limit, alerts, tracking, data retention and what
  * happens on uninstall.
  */
 final class SettingsPage
@@ -108,6 +108,22 @@ final class SettingsPage
         echo '</section>';
 
         echo '<section class="bw-card">';
+        echo '<h2 class="bw-card__title">' . esc_html__( 'New accounts', 'beziworld-shop-marketing' ) . '</h2>';
+        echo '<table class="form-table" role="presentation">';
+        $this->row(
+            __( 'Marketing consent', 'beziworld-shop-marketing' ),
+            $this->checkbox( 'registration_consent_required', (bool) $s['registration_consent_required'], __( 'Ask for consent on the registration form and send marketing emails after registration only to those who agree', 'beziworld-shop-marketing' ) ),
+            __( 'Applies to flows started by a user registration, such as the welcome email. The checkbox appears on the My Account and WordPress registration forms while such a flow is active; at checkout the consent given there is used. Messages about the account itself do not need consent: untick "Marketing email" in that step.', 'beziworld-shop-marketing' )
+        );
+        $this->row(
+            __( 'Consent checkbox label', 'beziworld-shop-marketing' ),
+            '<input type="text" class="large-text" name="' . esc_attr( $name ) . '[registration_consent_label]" value="' . esc_attr( (string) $s['registration_consent_label'] ) . '" placeholder="' . esc_attr( Settings::registration_consent_label() ) . '">',
+            __( 'Leave empty for the default text.', 'beziworld-shop-marketing' )
+        );
+        echo '</table>';
+        echo '</section>';
+
+        echo '<section class="bw-card">';
         echo '<h2 class="bw-card__title">' . esc_html__( 'Sender', 'beziworld-shop-marketing' ) . '</h2>';
         echo '<table class="form-table" role="presentation">';
         $this->row(
@@ -119,6 +135,27 @@ final class SettingsPage
             __( 'From address', 'beziworld-shop-marketing' ),
             '<input type="email" class="regular-text" name="' . esc_attr( $name ) . '[sender_email]" value="' . esc_attr( (string) $s['sender_email'] ) . '">',
             __( 'Empty: the WooCommerce sender address, or the site default.', 'beziworld-shop-marketing' )
+        );
+        $this->row(
+            __( 'Reply-to address', 'beziworld-shop-marketing' ),
+            '<input type="email" class="regular-text" name="' . esc_attr( $name ) . '[reply_to]" value="' . esc_attr( (string) $s['reply_to'] ) . '">',
+            __( 'Where answers to flow emails go. Empty: the From address.', 'beziworld-shop-marketing' )
+        );
+        echo '</table>';
+        echo '</section>';
+
+        echo '<section class="bw-card">';
+        echo '<h2 class="bw-card__title">' . esc_html__( 'Sending', 'beziworld-shop-marketing' ) . '</h2>';
+        echo '<table class="form-table" role="presentation">';
+        $this->row(
+            __( 'Hourly limit', 'beziworld-shop-marketing' ),
+            '<input type="number" min="0" max="100000" class="small-text" name="' . esc_attr( $name ) . '[hourly_limit]" value="' . esc_attr( (string) $s['hourly_limit'] ) . '"> ' . esc_html__( 'flow emails per hour', 'beziworld-shop-marketing' ),
+            __( '0 means no limit. Set it below the limit of your hosting or mail provider, leaving room for order emails. Messages over the limit wait for the next hour and are not lost.', 'beziworld-shop-marketing' )
+        );
+        $this->row(
+            __( 'Failure alert', 'beziworld-shop-marketing' ),
+            '<input type="email" class="regular-text" name="' . esc_attr( $name ) . '[alert_email]" value="' . esc_attr( (string) $s['alert_email'] ) . '">',
+            __( 'Address informed when flow emails cannot be sent, at most once a day. Empty: no alert. The Queue screen always shows failed runs.', 'beziworld-shop-marketing' )
         );
         echo '</table>';
         echo '</section>';

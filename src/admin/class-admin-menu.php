@@ -147,6 +147,6 @@ final class AdminMenu
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Screen detection only.
         $page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
 
-        return in_array( $page, [ self::PAGE_SLUG, SettingsPage::PAGE_SLUG, AboutPage::PAGE_SLUG ], true );
+        return in_array( $page, [ self::PAGE_SLUG, QueuePage::PAGE_SLUG, SettingsPage::PAGE_SLUG, AboutPage::PAGE_SLUG ], true );
     }
 }

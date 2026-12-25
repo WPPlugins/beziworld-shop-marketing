@@ -15,6 +15,7 @@ use Beziworld\ShopMarketing\Engine\TriggerRegistry;
 use Beziworld\ShopMarketing\Integrations\Woocommerce\CartAbandonedTrigger;
 use Beziworld\ShopMarketing\Integrations\Woocommerce\OrderData;
 use Beziworld\ShopMarketing\Integrations\Woocommerce\OrderStatusChangedTrigger;
+use Beziworld\ShopMarketing\Integrations\Woocommerce\OrderUnpaidTrigger;
 use Beziworld\ShopMarketing\Integrations\Woocommerce\WoocommerceIntegration;
 use Beziworld\ShopMarketing\Repositories\CartRepository;
 use WC_Order;
@@ -173,7 +174,7 @@ final class EmailPreview
     private function sample_trigger( string $trigger_key, string $recipient ): array
     {
         if ( WoocommerceIntegration::available() ) {
-            if ( in_array( $trigger_key, [ WoocommerceIntegration::ORDER_PLACED, WoocommerceIntegration::ORDER_PAID, WoocommerceIntegration::ORDER_COMPLETED, OrderStatusChangedTrigger::KEY ], true ) ) {
+            if ( in_array( $trigger_key, [ WoocommerceIntegration::ORDER_PLACED, WoocommerceIntegration::ORDER_PAID, WoocommerceIntegration::ORDER_COMPLETED, OrderStatusChangedTrigger::KEY, OrderUnpaidTrigger::KEY ], true ) ) {
                 $orders = wc_get_orders(
                     [
                         'limit'   => 1,
@@ -188,6 +189,7 @@ final class EmailPreview
                     $context                = OrderData::order_context( $order );
                     $context['status_from'] = 'processing';
                     $context['status_to']   = (string) $order->get_status();
+                    $context['payment_url'] = (string) wc_get_checkout_url();
 
                     return [
                         $context,

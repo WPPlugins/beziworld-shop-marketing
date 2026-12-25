@@ -3,7 +3,7 @@
  * Plugin Name:          Beziworld - Shop Marketing
  * Plugin URI:           https://beziworld.eu/projekty/shop-marketing
  * Description:          Marketing automation for WooCommerce and WordPress: a visual flow editor, abandoned cart recovery, review requests and branded emails with unsubscribe links and per-flow statistics. Free and self-hosted.
- * Version:              0.5.3
+ * Version:              0.6.0
  * Requires at least:    6.4
  * Requires PHP:         7.4
  * Author:               Beziworld
@@ -13,7 +13,7 @@
  * Text Domain:          beziworld-shop-marketing
  * Domain Path:          /languages
  * WC requires at least: 8.6
- * WC tested up to:      11.2
+ * WC tested up to:      11.4
  *
  * @package Beziworld\ShopMarketing
  */
@@ -28,7 +28,7 @@ if ( defined( 'BWSM_VERSION' ) ) {
     return;
 }
 
-define( 'BWSM_VERSION', '0.5.3' );
+define( 'BWSM_VERSION', '0.6.0' );
 define( 'BWSM_PLUGIN_FILE', __FILE__ );
 define( 'BWSM_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BWSM_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

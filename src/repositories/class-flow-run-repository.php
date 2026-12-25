@@ -31,6 +31,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * the personal data exporter and eraser. `graph` is a snapshot of the flow's
  * step graph taken when the run started: the run always executes the version it
  * started with, so editing an active flow never disturbs runs already waiting.
+ *
+ * `dedupe_key` identifies a flow and subject pair and is unique, so the
+ * database itself refuses a second run when two requests report the same event
+ * at the same moment. It is NULL for runs without a subject.
  */
 final class FlowRunRepository extends Repository
 {
@@ -56,6 +60,7 @@ flow_version int(10) unsigned NOT NULL DEFAULT 1,
 status varchar(20) NOT NULL DEFAULT 'running',
 current_node varchar(64) NOT NULL DEFAULT '',
 subject varchar(191) NOT NULL DEFAULT '',
+dedupe_key char(32) NULL DEFAULT NULL,
 email varchar(191) NOT NULL DEFAULT '',
 context longtext NULL,
 graph longtext NULL,
@@ -63,6 +68,7 @@ next_run_at datetime NULL DEFAULT NULL,
 created_at datetime NOT NULL,
 updated_at datetime NOT NULL,
 PRIMARY KEY  (id),
+UNIQUE KEY dedupe_key (dedupe_key),
 KEY flow_id (flow_id),
 KEY status_next (status,next_run_at),
 KEY subject (subject),
@@ -70,7 +76,13 @@ KEY email (email)";
     }
 
     /**
-     * Create a run that is due immediately.
+     * Create a run, due immediately unless a later time is given.
+     *
+     * A run about a subject carries the unique dedupe key. When the insert is
+     * refused because the flow already has a run about the subject, 0 is
+     * returned. When it fails for another reason (for example because the
+     * column could not be added to the table), the run is stored without the
+     * key, so the event is not lost.
      *
      * @param int                  $flow_id      Flow the run belongs to.
      * @param int                  $flow_version Version of the flow the snapshot was taken from.
@@ -79,34 +91,50 @@ KEY email (email)";
      * @param string               $subject      Subject the run is about, e.g. "cart:<token>".
      * @param string               $email        Recipient address.
      * @param string               $graph        JSON snapshot of the step graph the run executes.
-     * @return int Run id, or 0 when the insert failed.
+     * @param int                  $delay        Seconds until the first step becomes due.
+     * @return int Run id, or 0 when no run was created.
      */
-    public function start( int $flow_id, int $flow_version, string $current_node, array $context, string $subject = '', string $email = '', string $graph = '' ): int
+    public function start( int $flow_id, int $flow_version, string $current_node, array $context, string $subject = '', string $email = '', string $graph = '', int $delay = 0 ): int
     {
         global $wpdb;
 
-        $now = $this->now();
+        $now     = $this->now();
+        $subject = substr( $subject, 0, 191 );
+        $row     = [
+            'flow_id'      => $flow_id,
+            'flow_version' => $flow_version,
+            'status'       => $delay > 0 ? self::STATUS_WAITING : self::STATUS_RUNNING,
+            'current_node' => $current_node,
+            'subject'      => $subject,
+            'email'        => substr( strtolower( $email ), 0, 191 ),
+            'context'      => (string) wp_json_encode( $context ),
+            'graph'        => $graph,
+            'next_run_at'  => $delay > 0 ? gmdate( 'Y-m-d H:i:s', time() + $delay ) : $now,
+            'created_at'   => $now,
+            'updated_at'   => $now,
+        ];
+        $formats = [ '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' ];
+
+        if ( '' !== $subject ) {
+            $suppress = $wpdb->suppress_errors( true );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom table insert guarded by the unique dedupe_key index.
+            $inserted = $wpdb->insert( $this->table(), $row + [ 'dedupe_key' => md5( $flow_id . ':' . $subject ) ], array_merge( $formats, [ '%s' ] ) );
+            $run_id   = (int) $wpdb->insert_id;
+            $wpdb->suppress_errors( $suppress );
+
+            if ( false !== $inserted ) {
+                return $run_id;
+            }
+
+            if ( $this->exists_for_subject( $flow_id, $subject ) ) {
+                return 0;
+            }
+        }
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom table insert.
-        $wpdb->insert(
-            $this->table(),
-            [
-                'flow_id'      => $flow_id,
-                'flow_version' => $flow_version,
-                'status'       => self::STATUS_RUNNING,
-                'current_node' => $current_node,
-                'subject'      => substr( $subject, 0, 191 ),
-                'email'        => substr( strtolower( $email ), 0, 191 ),
-                'context'      => (string) wp_json_encode( $context ),
-                'graph'        => $graph,
-                'next_run_at'  => $now,
-                'created_at'   => $now,
-                'updated_at'   => $now,
-            ],
-            [ '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' ]
-        );
+        $inserted = $wpdb->insert( $this->table(), $row, $formats );
 
-        return (int) $wpdb->insert_id;
+        return false === $inserted ? 0 : (int) $wpdb->insert_id;
     }
 
     /**
@@ -139,7 +167,12 @@ KEY email (email)";
     }
 
     /**
-     * Persist progress: the next step, the status and when it becomes due.
+     * Persist progress of a claimed run and release the claim: the next step,
+     * the status and when it becomes due.
+     *
+     * Only a run that is still claimed is written. A run cancelled while its
+     * step was executing (for example because the shopper placed the order at
+     * that moment) stays cancelled.
      *
      * @param array<string, mixed>|null $context Replacement context, or null to keep it.
      */
@@ -161,7 +194,28 @@ KEY email (email)";
         }
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table update.
-        $wpdb->update( $this->table(), $data, [ 'id' => $run_id ], $formats, [ '%d' ] );
+        $wpdb->update(
+            $this->table(),
+            $data,
+            [
+                'id'     => $run_id,
+                'status' => self::STATUS_PROCESSING,
+            ],
+            $formats,
+            [ '%d', '%s' ]
+        );
+    }
+
+    /**
+     * Whether a run is still claimed, that is, was not cancelled or deleted
+     * while its current step was executing.
+     */
+    public function is_claimed( int $run_id ): bool
+    {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Must see changes made by other requests.
+        return self::STATUS_PROCESSING === $wpdb->get_var( $wpdb->prepare( 'SELECT status FROM %i WHERE id = %d', $this->table(), $run_id ) );
     }
 
     /**
@@ -251,7 +305,10 @@ KEY email (email)";
     }
 
     /**
-     * Cancel every pending run about a subject, optionally within one flow.
+     * Cancel every unfinished run about a subject, optionally within one flow.
+     *
+     * A run whose step is executing at this moment is cancelled as well: the
+     * step finishes, and the runner stops before the next one.
      *
      * @return int Number of runs cancelled.
      */
@@ -267,13 +324,14 @@ KEY email (email)";
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table update served by the subject index.
             return (int) $wpdb->query(
                 $wpdb->prepare(
-                    'UPDATE %i SET status = %s, next_run_at = NULL, updated_at = %s WHERE subject = %s AND status IN ( %s, %s ) AND flow_id = %d',
+                    'UPDATE %i SET status = %s, next_run_at = NULL, updated_at = %s WHERE subject = %s AND status IN ( %s, %s, %s ) AND flow_id = %d',
                     $this->table(),
                     self::STATUS_CANCELLED,
                     $this->now(),
                     $subject,
                     self::STATUS_RUNNING,
                     self::STATUS_WAITING,
+                    self::STATUS_PROCESSING,
                     $flow_id
                 )
             );
@@ -282,24 +340,27 @@ KEY email (email)";
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table update served by the subject index.
         return (int) $wpdb->query(
             $wpdb->prepare(
-                'UPDATE %i SET status = %s, next_run_at = NULL, updated_at = %s WHERE subject = %s AND status IN ( %s, %s )',
+                'UPDATE %i SET status = %s, next_run_at = NULL, updated_at = %s WHERE subject = %s AND status IN ( %s, %s, %s )',
                 $this->table(),
                 self::STATUS_CANCELLED,
                 $this->now(),
                 $subject,
                 self::STATUS_RUNNING,
-                self::STATUS_WAITING
+                self::STATUS_WAITING,
+                self::STATUS_PROCESSING
             )
         );
     }
 
     /**
-     * Cancel every pending run whose subject starts with a prefix, for
+     * Cancel every unfinished run whose subject starts with a prefix, for
      * example "order:12:" for the runs of one order's status changes.
      *
+     * @param string $prefix Beginning of the subject.
+     * @param string $except Subject whose runs are kept, or empty.
      * @return int Number of runs cancelled.
      */
-    public function cancel_by_subject_prefix( string $prefix ): int
+    public function cancel_by_subject_prefix( string $prefix, string $except = '' ): int
     {
         if ( '' === $prefix ) {
             return 0;
@@ -310,19 +371,21 @@ KEY email (email)";
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table update served by the subject index.
         return (int) $wpdb->query(
             $wpdb->prepare(
-                'UPDATE %i SET status = %s, next_run_at = NULL, updated_at = %s WHERE subject LIKE %s AND status IN ( %s, %s )',
+                'UPDATE %i SET status = %s, next_run_at = NULL, updated_at = %s WHERE subject LIKE %s AND subject <> %s AND status IN ( %s, %s, %s )',
                 $this->table(),
                 self::STATUS_CANCELLED,
                 $this->now(),
                 $wpdb->esc_like( $prefix ) . '%',
+                $except,
                 self::STATUS_RUNNING,
-                self::STATUS_WAITING
+                self::STATUS_WAITING,
+                self::STATUS_PROCESSING
             )
         );
     }
 
     /**
-     * Cancel every pending run addressed to an email (after an unsubscribe).
+     * Cancel every unfinished run addressed to an email (after an unsubscribe).
      */
     public function cancel_for_email( string $email ): int
     {
@@ -331,13 +394,215 @@ KEY email (email)";
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table update served by the email index.
         return (int) $wpdb->query(
             $wpdb->prepare(
-                'UPDATE %i SET status = %s, next_run_at = NULL, updated_at = %s WHERE email = %s AND status IN ( %s, %s )',
+                'UPDATE %i SET status = %s, next_run_at = NULL, updated_at = %s WHERE email = %s AND status IN ( %s, %s, %s )',
                 $this->table(),
                 self::STATUS_CANCELLED,
                 $this->now(),
                 strtolower( $email ),
                 self::STATUS_RUNNING,
+                self::STATUS_WAITING,
+                self::STATUS_PROCESSING
+            )
+        );
+    }
+
+    /**
+     * Cancel surplus unfinished runs where a flow has several runs about one
+     * subject. The oldest run of each flow and subject is left untouched.
+     *
+     * @return int Number of runs cancelled.
+     */
+    public function cancel_duplicates(): int
+    {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Data repair during a schema upgrade.
+        $groups = (array) $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT flow_id, subject, MIN(id) AS keep_id FROM %i WHERE subject <> '' GROUP BY flow_id, subject HAVING COUNT(*) > 1 AND SUM( CASE WHEN status IN ( %s, %s, %s ) THEN 1 ELSE 0 END ) > 0",
+                $this->table(),
+                self::STATUS_RUNNING,
+                self::STATUS_WAITING,
+                self::STATUS_PROCESSING
+            )
+        );
+
+        $cancelled = 0;
+        foreach ( $groups as $group ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table update served by the subject index.
+            $cancelled += (int) $wpdb->query(
+                $wpdb->prepare(
+                    'UPDATE %i SET status = %s, next_run_at = NULL, updated_at = %s WHERE subject = %s AND flow_id = %d AND id > %d AND status IN ( %s, %s, %s )',
+                    $this->table(),
+                    self::STATUS_CANCELLED,
+                    $this->now(),
+                    (string) $group->subject,
+                    (int) $group->flow_id,
+                    (int) $group->keep_id,
+                    self::STATUS_RUNNING,
+                    self::STATUS_WAITING,
+                    self::STATUS_PROCESSING
+                )
+            );
+        }
+
+        return $cancelled;
+    }
+
+    /**
+     * Put a failed run back in the queue at the step that failed, with a fresh
+     * number of retries.
+     *
+     * @return bool Whether the run was failed and is queued now.
+     */
+    public function requeue_failed( int $run_id ): bool
+    {
+        global $wpdb;
+
+        $run = $this->find( $run_id );
+        if ( null === $run || self::STATUS_FAILED !== $run->status ) {
+            return false;
+        }
+
+        $context = json_decode( (string) $run->context, true );
+        $context = is_array( $context ) ? $context : [];
+        unset( $context['_attempts'] );
+
+        $now = $this->now();
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Atomic compare-and-set on the plugin's own table.
+        $affected = $wpdb->update(
+            $this->table(),
+            [
+                'status'      => self::STATUS_RUNNING,
+                'context'     => (string) wp_json_encode( $context ),
+                'next_run_at' => $now,
+                'updated_at'  => $now,
+            ],
+            [
+                'id'     => $run_id,
+                'status' => self::STATUS_FAILED,
+            ],
+            [ '%s', '%s', '%s', '%s' ],
+            [ '%d', '%s' ]
+        );
+
+        return 1 === (int) $affected;
+    }
+
+    /**
+     * Give up on a failed run: it is kept in the history as cancelled.
+     *
+     * @return bool Whether the run was failed and is cancelled now.
+     */
+    public function dismiss_failed( int $run_id ): bool
+    {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Atomic compare-and-set on the plugin's own table.
+        $affected = $wpdb->update(
+            $this->table(),
+            [
+                'status'     => self::STATUS_CANCELLED,
+                'updated_at' => $this->now(),
+            ],
+            [
+                'id'     => $run_id,
+                'status' => self::STATUS_FAILED,
+            ],
+            [ '%s', '%s' ],
+            [ '%d', '%s' ]
+        );
+
+        return 1 === (int) $affected;
+    }
+
+    /**
+     * State of the queue.
+     *
+     * @param int $overdue_seconds Age after which a due run counts as overdue.
+     * @return array{pending: int, overdue: int, processing: int, next_run_at: string} Number of runs, and the time (UTC) the next one is due.
+     */
+    public function queue_state( int $overdue_seconds ): array
+    {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Live figures for the queue screen, served by the status_next index.
+        $row = $wpdb->get_row(
+            $wpdb->prepare(
+                'SELECT COUNT(*) AS pending, SUM( CASE WHEN next_run_at < %s THEN 1 ELSE 0 END ) AS overdue, MIN(next_run_at) AS next_run_at FROM %i WHERE status IN ( %s, %s )',
+                gmdate( 'Y-m-d H:i:s', time() - $overdue_seconds ),
+                $this->table(),
+                self::STATUS_RUNNING,
                 self::STATUS_WAITING
+            )
+        );
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- See above.
+        $processing = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE status = %s', $this->table(), self::STATUS_PROCESSING ) );
+
+        return [
+            'pending'     => (int) ( $row->pending ?? 0 ),
+            'overdue'     => (int) ( $row->overdue ?? 0 ),
+            'processing'  => $processing,
+            'next_run_at' => (string) ( $row->next_run_at ?? '' ),
+        ];
+    }
+
+    /**
+     * Number of runs that failed since a moment.
+     *
+     * @param string $since UTC time in MySQL format, or empty for all.
+     */
+    public function count_failed( string $since = '' ): int
+    {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Live figure served by the status_next index.
+        return (int) $wpdb->get_var(
+            $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE status = %s AND updated_at >= %s', $this->table(), self::STATUS_FAILED, '' === $since ? '1970-01-01 00:00:00' : $since )
+        );
+    }
+
+    /**
+     * Failed runs, latest first.
+     *
+     * @param string $since UTC time in MySQL format, or empty for all.
+     * @return array<int, object> id, flow_id, email, current_node, updated_at.
+     */
+    public function failed( int $limit, string $since = '' ): array
+    {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Live list served by the status_next index.
+        return (array) $wpdb->get_results(
+            $wpdb->prepare(
+                'SELECT id, flow_id, email, current_node, updated_at FROM %i WHERE status = %s AND updated_at >= %s ORDER BY updated_at DESC, id DESC LIMIT %d',
+                $this->table(),
+                self::STATUS_FAILED,
+                '' === $since ? '1970-01-01 00:00:00' : $since,
+                $limit
+            )
+        );
+    }
+
+    /**
+     * Runs waiting for their next step, the soonest first.
+     *
+     * @return array<int, object> id, flow_id, email, current_node, next_run_at.
+     */
+    public function upcoming( int $limit ): array
+    {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Live list served by the status_next index.
+        return (array) $wpdb->get_results(
+            $wpdb->prepare(
+                'SELECT id, flow_id, email, current_node, next_run_at FROM %i WHERE status IN ( %s, %s ) ORDER BY next_run_at ASC, id ASC LIMIT %d',
+                $this->table(),
+                self::STATUS_RUNNING,
+                self::STATUS_WAITING,
+                $limit
             )
         );
     }

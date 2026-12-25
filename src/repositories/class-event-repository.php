@@ -117,6 +117,39 @@ KEY created_at (created_at)";
     }
 
     /**
+     * Number of events of a type recorded since a moment.
+     *
+     * @param string $since UTC time in MySQL format.
+     */
+    public function count_since( string $type, string $since ): int
+    {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Live figure for the queue screen.
+        return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE created_at >= %s AND type = %s', $this->table(), $since, $type ) );
+    }
+
+    /**
+     * Change the amount of the events of a type recorded for a run.
+     */
+    public function update_amount( int $run_id, string $type, float $amount ): void
+    {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table update served by the run_id index.
+        $wpdb->update(
+            $this->table(),
+            [ 'amount' => $amount ],
+            [
+                'run_id' => $run_id,
+                'type'   => $type,
+            ],
+            [ '%f' ],
+            [ '%d', '%s' ]
+        );
+    }
+
+    /**
      * Statistics of every flow.
      *
      * Opens and clicks are counted once per message (run and step), so a

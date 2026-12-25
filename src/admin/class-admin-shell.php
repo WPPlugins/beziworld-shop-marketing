@@ -164,6 +164,7 @@ final class AdminShell
     {
         $screens = [
             AdminMenu::PAGE_SLUG    => __( 'Flows', 'beziworld-shop-marketing' ),
+            QueuePage::PAGE_SLUG    => __( 'Queue', 'beziworld-shop-marketing' ),
             SettingsPage::PAGE_SLUG => __( 'Settings', 'beziworld-shop-marketing' ),
             AboutPage::PAGE_SLUG    => __( 'About the author', 'beziworld-shop-marketing' ),
         ];

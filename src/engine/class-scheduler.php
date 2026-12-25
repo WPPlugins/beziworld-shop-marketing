@@ -32,6 +32,11 @@ final class Scheduler
     public const HOOK     = 'bwsm_run_due_flows';
     public const INTERVAL = 'bwsm_every_minute';
 
+    /**
+     * Option holding the timestamp of the latest scheduler run.
+     */
+    public const LAST_RUN_OPTION = 'bwsm_last_tick';
+
     private const BATCH = 25;
 
     /**
@@ -101,6 +106,11 @@ final class Scheduler
 
         $this->run_due();
 
+        /**
+         * Fires once per scheduler tick, after due runs were processed.
+         */
+        do_action( 'bwsm_tick_finished' );
+
         $this->tick_started = null;
     }
 
@@ -111,6 +121,8 @@ final class Scheduler
      */
     public function run_due(): int
     {
+        update_option( self::LAST_RUN_OPTION, time(), false );
+
         $this->runs->release_stale_claims();
 
         $deadline = microtime( true ) + self::time_budget( $this->tick_started ?? microtime( true ) );

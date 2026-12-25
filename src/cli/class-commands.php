@@ -9,7 +9,9 @@ declare(strict_types=1);
 
 namespace Beziworld\ShopMarketing\Cli;
 
+use Beziworld\ShopMarketing\Email\SendQuota;
 use Beziworld\ShopMarketing\Engine\Maintenance;
+use Beziworld\ShopMarketing\Engine\QueueMonitor;
 use Beziworld\ShopMarketing\Engine\Scheduler;
 use Beziworld\ShopMarketing\Integrations\Woocommerce\CartTracker;
 use Beziworld\ShopMarketing\Repositories\CartRepository;
@@ -42,7 +44,9 @@ final class Commands
 
     private ?CartTracker $tracker;
 
-    public function __construct( FlowRepository $flows, FlowRunRepository $runs, CartRepository $carts, SuppressionRepository $suppressions, Scheduler $scheduler, Maintenance $maintenance, ?CartTracker $tracker )
+    private QueueMonitor $monitor;
+
+    public function __construct( FlowRepository $flows, FlowRunRepository $runs, CartRepository $carts, SuppressionRepository $suppressions, Scheduler $scheduler, Maintenance $maintenance, ?CartTracker $tracker, QueueMonitor $monitor )
     {
         $this->flows        = $flows;
         $this->runs         = $runs;
@@ -51,6 +55,7 @@ final class Commands
         $this->scheduler    = $scheduler;
         $this->maintenance  = $maintenance;
         $this->tracker      = $tracker;
+        $this->monitor      = $monitor;
     }
 
     public function register(): void
@@ -92,7 +97,7 @@ final class Commands
     }
 
     /**
-     * Show flows, pending runs, saved carts and unsubscribed addresses.
+     * Show flows, the state of the queue, saved carts and unsubscribed addresses.
      *
      * ## EXAMPLES
      *
@@ -104,6 +109,12 @@ final class Commands
     {
         WP_CLI::log( sprintf( 'Flows: %d', $this->flows->count_all() ) );
         WP_CLI::log( sprintf( 'Pending runs: %d', $this->runs->count_active() ) );
+
+        $state = $this->monitor->state();
+        WP_CLI::log( sprintf( 'Overdue runs: %d', $state['overdue'] ) );
+        WP_CLI::log( sprintf( 'Failed runs: %d', $state['failed'] ) );
+        WP_CLI::log( sprintf( 'Last scheduler run: %s', $state['last_run'] > 0 ? gmdate( 'Y-m-d H:i:s', $state['last_run'] ) . ' UTC' : 'never' ) );
+        WP_CLI::log( SendQuota::limit() > 0 ? sprintf( 'Hourly limit: %1$d of %2$d used', SendQuota::used(), SendQuota::limit() ) : 'Hourly limit: none' );
 
         foreach ( $this->carts->status_counts() as $status => $count ) {
             WP_CLI::log( sprintf( 'Carts %s: %d', $status, $count ) );

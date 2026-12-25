@@ -76,6 +76,35 @@ KEY created_at (created_at)";
         return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE run_id = %d ORDER BY id ASC LIMIT %d', $this->table(), $run_id, $limit ) );
     }
 
+    /**
+     * The latest error of each of the given runs: the log message and, for a
+     * failed email, the error reported by the mail transport, which may
+     * contain the recipient's address.
+     *
+     * @param array<int, int> $run_ids
+     * @return array<int, array{message: string, error: string}> Keyed by run id.
+     */
+    public function last_errors( array $run_ids ): array
+    {
+        global $wpdb;
+
+        $messages = [];
+        foreach ( $run_ids as $run_id ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table read served by the run_id index.
+            $row  = $wpdb->get_row(
+                $wpdb->prepare( 'SELECT message, data FROM %i WHERE run_id = %d AND level = %s ORDER BY id DESC LIMIT 1', $this->table(), (int) $run_id, self::LEVEL_ERROR )
+            );
+            $data = json_decode( (string) ( $row->data ?? '' ), true );
+
+            $messages[ (int) $run_id ] = [
+                'message' => (string) ( $row->message ?? '' ),
+                'error'   => is_array( $data ) && isset( $data['error'] ) && is_string( $data['error'] ) ? $data['error'] : '',
+            ];
+        }
+
+        return $messages;
+    }
+
     public function delete_for_run( int $run_id ): void
     {
         global $wpdb;

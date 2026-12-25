@@ -19,7 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * A row exists only when an email is known and the shopper agreed to cart
  * reminders (or the shop chose notice-based reminders). Lifecycle:
  * active -> abandoned (no activity for the configured time) -> converted (an
- * order was placed). `recovered_at` marks a click on the restore link.
+ * order was paid or accepted for payment on delivery or by bank transfer).
+ * `order_id` links the cart to the latest order placed from it, which may
+ * still be unpaid. `recovered_at` marks a click on the restore link.
  *
  * `consent_at`, `consent_source` and `consent_label` are the proof of the
  * shopper's consent: when it was first given (UTC), on which checkout and the
@@ -224,6 +226,19 @@ KEY email (email)";
                 $this->now(),
                 $token
             )
+        );
+    }
+
+    /**
+     * Link an open cart to the order placed from it.
+     */
+    public function link_order( string $token, int $order_id ): void
+    {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table update served by the unique token index.
+        $wpdb->query(
+            $wpdb->prepare( 'UPDATE %i SET order_id = %d WHERE token = %s AND status <> %s', $this->table(), $order_id, $token, self::STATUS_CONVERTED )
         );
     }
 

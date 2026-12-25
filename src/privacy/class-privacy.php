@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Beziworld\ShopMarketing\Privacy;
 
 use Beziworld\ShopMarketing\Integrations\Woocommerce\OrderData;
+use Beziworld\ShopMarketing\Integrations\Woocommerce\RegistrationConsent;
 use Beziworld\ShopMarketing\Repositories\CartRepository;
 use Beziworld\ShopMarketing\Repositories\FlowLogRepository;
 use Beziworld\ShopMarketing\Repositories\FlowRunRepository;
@@ -25,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * the site's privacy policy.
  *
  * Covered: stored carts with the proof of consent, the marketing consent
- * recorded on the person's orders, flow runs addressed to the person with
+ * recorded on the person's orders and account, flow runs addressed to the person with
  * their step logs, and the unsubscribe entry. On erasure the unsubscribe entry is kept unless the request asks to
  * forget it as well, because removing it would let marketing emails resume;
  * this mirrors how WooCommerce keeps data it needs for legal reasons. The
@@ -142,6 +143,11 @@ final class Privacy
                 ];
             }
 
+            $account = $this->account_consent( $email );
+            if ( null !== $account ) {
+                $data[] = $account;
+            }
+
             $suppression = $this->suppressions->find( $email );
             if ( null !== $suppression ) {
                 $data[] = [
@@ -194,6 +200,43 @@ final class Privacy
         return [
             'data' => $data,
             'done' => count( $runs ) < self::PER_PAGE && $orders_fetched < self::PER_PAGE,
+        ];
+    }
+
+    /**
+     * Export item for the marketing consent given while creating an account.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function account_consent( string $email ): ?array
+    {
+        $user = get_user_by( 'email', $email );
+        if ( ! $user instanceof \WP_User || '' === (string) get_user_meta( $user->ID, RegistrationConsent::META, true ) ) {
+            return null;
+        }
+
+        return [
+            'group_id'    => 'bwsm-account-consent',
+            'group_label' => __( 'Marketing consent at registration', 'beziworld-shop-marketing' ),
+            'item_id'     => 'bwsm-account-consent-' . $user->ID,
+            'data'        => [
+                [
+                    'name'  => __( 'Marketing consent', 'beziworld-shop-marketing' ),
+                    'value' => 'yes' === RegistrationConsent::of_user( $user->ID ) ? __( 'Yes', 'beziworld-shop-marketing' ) : __( 'No', 'beziworld-shop-marketing' ),
+                ],
+                [
+                    'name'  => __( 'Recorded on (UTC)', 'beziworld-shop-marketing' ),
+                    'value' => (string) get_user_meta( $user->ID, RegistrationConsent::AT_META, true ),
+                ],
+                [
+                    'name'  => __( 'Consent text shown', 'beziworld-shop-marketing' ),
+                    'value' => (string) get_user_meta( $user->ID, RegistrationConsent::LABEL_META, true ),
+                ],
+                [
+                    'name'  => __( 'Consent source', 'beziworld-shop-marketing' ),
+                    'value' => (string) get_user_meta( $user->ID, RegistrationConsent::SOURCE_META, true ),
+                ],
+            ],
         ];
     }
 
@@ -301,6 +344,13 @@ final class Privacy
             } while ( count( $runs ) === self::PER_PAGE );
 
             $removed = $this->runs->delete_for_email( $email ) + $this->carts->delete_for_email( $email );
+
+            $user = get_user_by( 'email', $email );
+            if ( $user instanceof \WP_User ) {
+                foreach ( [ RegistrationConsent::META, RegistrationConsent::AT_META, RegistrationConsent::LABEL_META, RegistrationConsent::SOURCE_META ] as $key ) {
+                    $removed += delete_user_meta( $user->ID, $key ) ? 1 : 0;
+                }
+            }
         }
 
         [ $orders, $fetched ] = $this->orders_page( $email, $page );
@@ -376,8 +426,9 @@ final class Privacy
         }
 
         $content = '<p>' . esc_html__( 'If you agree at checkout, we store your email address, first name and the contents of your cart so that we can remind you about a cart you left and send follow-up emails about your order, such as a request to review the products you bought. Every such email contains a link to unsubscribe.', 'beziworld-shop-marketing' ) . '</p>'
-            . '<p>' . esc_html__( 'As proof of your choice, we record when you agreed, the exact wording of the checkbox you ticked and the checkout it was shown on, together with your order or saved cart.', 'beziworld-shop-marketing' ) . '</p>'
+            . '<p>' . esc_html__( 'As proof of your choice, we record when you agreed, the exact wording of the checkbox you ticked and the checkout it was shown on, together with your order, saved cart or account.', 'beziworld-shop-marketing' ) . '</p>'
             . '<p>' . esc_html__( 'Saved carts are deleted automatically after the retention period set by the shop. When you unsubscribe, we keep your email address on a suppression list so that we do not email you again.', 'beziworld-shop-marketing' ) . '</p>'
+            . '<p>' . esc_html__( 'If you place an order and the payment is not completed, we may send you a message with a link to pay for it.', 'beziworld-shop-marketing' ) . '</p>'
             . '<p>' . esc_html__( 'If enabled by the shop, our emails record when a link in them is clicked or when the email is opened, to measure which messages are useful.', 'beziworld-shop-marketing' ) . '</p>';
 
         wp_add_privacy_policy_content( __( 'Beziworld - Shop Marketing', 'beziworld-shop-marketing' ), wp_kses_post( $content ) );

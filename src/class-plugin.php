@@ -11,6 +11,7 @@ namespace Beziworld\ShopMarketing;
 
 use Beziworld\ShopMarketing\Admin\AboutPage;
 use Beziworld\ShopMarketing\Admin\AdminMenu;
+use Beziworld\ShopMarketing\Admin\QueuePage;
 use Beziworld\ShopMarketing\Admin\SettingsPage;
 use Beziworld\ShopMarketing\Cli\Commands;
 use Beziworld\ShopMarketing\Data\TokenEngine;
@@ -22,10 +23,12 @@ use Beziworld\ShopMarketing\Engine\ConditionEvaluator;
 use Beziworld\ShopMarketing\Engine\Dispatcher;
 use Beziworld\ShopMarketing\Engine\FlowRunner;
 use Beziworld\ShopMarketing\Engine\Maintenance;
+use Beziworld\ShopMarketing\Engine\QueueMonitor;
 use Beziworld\ShopMarketing\Engine\Scheduler;
 use Beziworld\ShopMarketing\Engine\TriggerRegistry;
 use Beziworld\ShopMarketing\Integrations\Core\CoreIntegration;
 use Beziworld\ShopMarketing\Integrations\Woocommerce\CartTracker;
+use Beziworld\ShopMarketing\Integrations\Woocommerce\RegistrationConsent;
 use Beziworld\ShopMarketing\Integrations\Woocommerce\WoocommerceIntegration;
 use Beziworld\ShopMarketing\Privacy\Privacy;
 use Beziworld\ShopMarketing\Repositories\CartRepository;
@@ -164,6 +167,7 @@ final class Plugin
             'preview'      => new EmailPreview( $triggers, $actions, $tokens, $mailer, $carts ),
             'dispatcher'   => new Dispatcher( $triggers, $flows, $runner ),
             'scheduler'    => new Scheduler( $runs, $runner ),
+            'monitor'      => new QueueMonitor( $runs, $logs, $flows ),
             'maintenance'  => new Maintenance( $runs, $logs, $events, $carts, $datastore ),
         ];
 
@@ -214,6 +218,7 @@ final class Plugin
 
         $components = [
             new AdminMenu(),
+            new QueuePage( $s['monitor'], $s['runs'], $s['logs'], $s['flows'], $s['events'] ),
             new SettingsPage( $s['suppressions'] ),
             new AboutPage(),
             new RestController( $s['flows'], $s['runs'], $s['logs'], $s['events'], $s['triggers'], $s['actions'], $s['preview'] ),
@@ -221,7 +226,9 @@ final class Plugin
             new Privacy( $s['carts'], $s['runs'], $s['suppressions'], $s['logs'] ),
             $s['dispatcher'],
             $s['scheduler'],
+            $s['monitor'],
             $s['maintenance'],
+            new RegistrationConsent(),
         ];
 
         if ( isset( $s['woocommerce'] ) ) {
@@ -230,7 +237,7 @@ final class Plugin
         }
 
         if ( defined( 'WP_CLI' ) && WP_CLI ) {
-            $components[] = new Commands( $s['flows'], $s['runs'], $s['carts'], $s['suppressions'], $s['scheduler'], $s['maintenance'], $s['cart_tracker'] ?? null );
+            $components[] = new Commands( $s['flows'], $s['runs'], $s['carts'], $s['suppressions'], $s['scheduler'], $s['maintenance'], $s['cart_tracker'] ?? null, $s['monitor'] );
         }
 
         foreach ( $components as $component ) {

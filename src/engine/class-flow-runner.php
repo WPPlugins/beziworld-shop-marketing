@@ -31,7 +31,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * An action may ask for a retry by returning a truthy "_retry" field (the
  * email action does so when delivery fails). The step is then repeated up to
- * MAX_RETRIES times with a growing pause; after that the run fails.
+ * MAX_RETRIES times with a growing pause; after that the run fails. An action
+ * may also postpone itself by returning a number of seconds in "_defer" (the
+ * email action does so when the hourly sending limit is reached); this does not
+ * count as a failure.
+ *
+ * A run cancelled while one of its steps is executing stops after that step.
  */
 final class FlowRunner
 {
@@ -43,7 +48,12 @@ final class FlowRunner
     /**
      * Number of times a step that asked for a retry is repeated.
      */
-    public const MAX_RETRIES = 3;
+    public const MAX_RETRIES = 5;
+
+    /**
+     * Filter deciding whether a run still makes sense when its next step is due.
+     */
+    public const RELEVANT_FILTER = 'bwsm_run_is_relevant';
 
     /**
      * Key of the graph snapshot holding the trigger key the run started from.
@@ -92,7 +102,8 @@ final class FlowRunner
      * Queue a run of a flow.
      *
      * A flow runs at most once per subject: a second event about the same cart
-     * or order does not start a duplicate sequence of emails.
+     * or order does not start a duplicate sequence of emails. The check here is
+     * a shortcut; the unique key of the runs table settles simultaneous events.
      *
      * The step graph is copied into the run, so later edits of the flow do not
      * affect it. The run is created due immediately but is not executed here:
@@ -103,9 +114,10 @@ final class FlowRunner
      * @param object               $flow            Row from the flows table.
      * @param array<string, mixed> $trigger_context Output fields of the trigger.
      * @param string               $subject         Subject the run is about, e.g. "order:<id>".
+     * @param int                  $delay           Seconds until the first step becomes due.
      * @return int Run id, or 0 when no run was started.
      */
-    public function start( object $flow, array $trigger_context, string $subject = '' ): int
+    public function start( object $flow, array $trigger_context, string $subject = '', int $delay = 0 ): int
     {
         $graph = $this->decode( (string) ( $flow->graph ?? '' ) );
         $nodes = self::normalize_nodes( $graph );
@@ -134,7 +146,8 @@ final class FlowRunner
             ],
             $subject,
             $email,
-            (string) wp_json_encode( $snapshot )
+            (string) wp_json_encode( $snapshot ),
+            $delay
         );
     }
 
@@ -185,6 +198,22 @@ final class FlowRunner
         $current = (string) $run->current_node;
         $steps   = 0;
 
+        /**
+         * Filters whether a run should continue now that its next step is due.
+         *
+         * Returning false cancels the run, for example because the order it
+         * asks to pay for has been paid.
+         *
+         * @param bool   $relevant    Whether to continue.
+         * @param object $run         Row from the runs table.
+         * @param string $trigger_key Trigger that started the run.
+         */
+        if ( ! apply_filters( self::RELEVANT_FILTER, true, $run, $trigger ) ) {
+            $this->logs->record( $run_id, $flow_id, $current, FlowLogRepository::LEVEL_INFO, 'The run is no longer needed and was cancelled.' );
+            $this->runs->advance( $run_id, $current, FlowRunRepository::STATUS_CANCELLED, null );
+            return;
+        }
+
         try {
             while ( '' !== $current ) {
                 if ( ! isset( $nodes[ $current ] ) ) {
@@ -218,6 +247,18 @@ final class FlowRunner
                 }
 
                 $output = $this->execute_action( $run_id, $flow_id, $current, $node, $context, $trigger );
+
+                if ( ! $this->runs->is_claimed( $run_id ) ) {
+                    $this->logs->record( $run_id, $flow_id, $current, FlowLogRepository::LEVEL_INFO, 'The run was cancelled while this step was executing; no further step runs.' );
+                    return;
+                }
+
+                if ( isset( $output['_defer'] ) && (int) $output['_defer'] > 0 ) {
+                    $resume_at = gmdate( 'Y-m-d H:i:s', time() + (int) $output['_defer'] );
+                    $this->logs->record( $run_id, $flow_id, $current, FlowLogRepository::LEVEL_INFO, sprintf( 'Postponed (%1$s) until %2$s UTC.', (string) ( $output['reason'] ?? 'unknown' ), $resume_at ) );
+                    $this->runs->advance( $run_id, $current, FlowRunRepository::STATUS_WAITING, $resume_at, $context );
+                    return;
+                }
 
                 if ( ! empty( $output['_retry'] ) ) {
                     unset( $output['_retry'] );
@@ -333,6 +374,10 @@ final class FlowRunner
             }
         }
 
+        if ( ! empty( $output['_defer'] ) ) {
+            return $output;
+        }
+
         if ( isset( $output['sent'] ) && false === $output['sent'] && empty( $output['_retry'] ) ) {
             $reason  = (string) ( $output['reason'] ?? 'unknown' );
             $labels  = [
@@ -367,7 +412,8 @@ final class FlowRunner
     }
 
     /**
-     * Seconds to wait before a failed step is retried: 5, 15 and 45 minutes.
+     * Seconds to wait before a failed step is retried: 5, 15 and 45 minutes,
+     * then 2 hours 15 minutes and 6 hours 45 minutes.
      */
     public static function retry_delay( int $attempt ): int
     {

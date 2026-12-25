@@ -11,6 +11,7 @@ namespace Beziworld\ShopMarketing\Integrations\Woocommerce;
 
 use Beziworld\ShopMarketing\Engine\Contracts\Trigger;
 use Beziworld\ShopMarketing\Repositories\FlowRepository;
+use Beziworld\ShopMarketing\Repositories\Installer;
 use WC_Order;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -21,6 +22,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * One trigger per order event (placed, paid, completed), configured through
  * the constructor. The subject is "order:<id>", so a flow runs once per order
  * and a refund or cancellation stops its pending steps.
+ *
+ * "Paid" is reported by the payment gateway or by a change to a paid status,
+ * because bank transfers, cheques and cash on delivery never report a payment:
+ * the shop confirms them by changing the order status.
  */
 final class OrderTrigger implements Trigger
 {
@@ -66,7 +71,7 @@ final class OrderTrigger implements Trigger
             case WoocommerceIntegration::ORDER_PLACED:
                 return __( 'A customer places an order at checkout, before payment is confirmed.', 'beziworld-shop-marketing' );
             case WoocommerceIntegration::ORDER_PAID:
-                return __( 'Payment for an order is confirmed.', 'beziworld-shop-marketing' );
+                return __( 'Payment for an order is confirmed: online, or by you when a bank transfer or cash on delivery arrives.', 'beziworld-shop-marketing' );
             default:
                 return __( 'An order is marked as completed, usually after it was shipped.', 'beziworld-shop-marketing' );
         }
@@ -99,6 +104,61 @@ final class OrderTrigger implements Trigger
         foreach ( $this->hooks as $hook ) {
             add_action( $hook, $handler, 30, 1 );
         }
+
+        if ( WoocommerceIntegration::ORDER_PAID === $key ) {
+            add_action(
+                'woocommerce_order_status_changed',
+                static function ( $order_id, $from = '', $to = '', $order = null ) use ( $handler, $key ): void {
+                    if ( ! FlowRepository::is_trigger_active( $key ) ) {
+                        return;
+                    }
+
+                    $order = $order instanceof WC_Order ? $order : wc_get_order( (int) $order_id );
+
+                    if ( $order instanceof WC_Order && self::became_paid( $order, (string) $from, (string) $to ) ) {
+                        $handler( $order );
+                    }
+                },
+                30,
+                4
+            );
+        }
+    }
+
+    /**
+     * Whether a status change means that the order has been paid.
+     *
+     * An order counts as paid when it moves from an unpaid status to one of
+     * wc_get_is_paid_statuses() (Processing and Completed by default). Cash on
+     * delivery orders are Processing before the courier collects the money, so
+     * they count as paid when they are completed. Orders placed before the site
+     * was upgraded from a version without this rule are left out.
+     */
+    public static function became_paid( WC_Order $order, string $from, string $to ): bool
+    {
+        $paid = wc_get_is_paid_statuses();
+
+        if ( 'cod' === $order->get_payment_method() ) {
+            $result = 'completed' === $to && 'completed' !== $from;
+        } else {
+            $result = in_array( $to, $paid, true ) && ! in_array( $from, $paid, true );
+        }
+
+        $since   = (int) get_option( Installer::PAID_SINCE_OPTION, 0 );
+        $created = $order->get_date_created();
+        if ( $since > 0 && ( null === $created || $created->getTimestamp() < $since ) ) {
+            $result = false;
+        }
+
+        /**
+         * Filters whether a status change starts the "order paid" flows.
+         *
+         * @param bool     $result Whether the order has just been paid.
+         * @param WC_Order $order  The order.
+         * @param string   $from   Previous status without the "wc-" prefix.
+         * @param string   $to     New status without the "wc-" prefix.
+         */
+        return (bool) apply_filters( 'bwsm_order_became_paid', $result, $order, $from, $to );
     }
 
     public function fields(): array

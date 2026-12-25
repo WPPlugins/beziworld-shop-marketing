@@ -2,41 +2,41 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Beziworld - Shop Marketing 0.5.1\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/beziworld-shop-marketing\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-07T13:38:00+01:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2026-12-25T21:05:19+01:00\n"
+"Project-Id-Version: Beziworld - Shop Marketing 0.6.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/beziworld-shop-marketing\n"
 "X-Domain: beziworld-shop-marketing\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: beziworld-shop-marketing.php
-#: src/privacy/class-privacy.php:383
+#: beziworld-shop-marketing.php:3
+#: src/privacy/class-privacy.php:434
 msgid "Beziworld - Shop Marketing"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: beziworld-shop-marketing.php
+#: beziworld-shop-marketing.php:4
 msgid "https://beziworld.eu/projekty/shop-marketing"
 msgstr ""
 
 #. Description of the plugin
-#: beziworld-shop-marketing.php
+#: beziworld-shop-marketing.php:5
 msgid "Marketing automation for WooCommerce and WordPress: a visual flow editor, abandoned cart recovery, review requests and branded emails with unsubscribe links and per-flow statistics. Free and self-hosted."
 msgstr ""
 
 #. Author of the plugin
-#: beziworld-shop-marketing.php
+#: beziworld-shop-marketing.php:9
 msgid "Beziworld"
 msgstr ""
 
 #. Author URI of the plugin
-#: beziworld-shop-marketing.php
+#: beziworld-shop-marketing.php:10
 msgid "https://beziworld.eu/"
 msgstr ""
 
@@ -44,12 +44,13 @@ msgstr ""
 #: src/admin/class-about-page.php:46
 #: src/admin/class-about-page.php:68
 #: src/admin/class-about-page.php:85
-#: src/admin/class-admin-shell.php:168
+#: src/admin/class-admin-shell.php:169
 msgid "About the author"
 msgstr ""
 
 #: src/admin/class-about-page.php:77
 #: src/admin/class-admin-menu.php:130
+#: src/admin/class-queue-page.php:163
 #: src/admin/class-settings-page.php:74
 msgid "You do not have permission to view this page."
 msgstr ""
@@ -120,8 +121,8 @@ msgstr ""
 #: src/admin/class-admin-menu.php:56
 #: src/admin/class-admin-menu.php:133
 #: src/admin/class-admin-shell.php:127
-#: src/privacy/class-privacy.php:70
-#: src/privacy/class-privacy.php:84
+#: src/privacy/class-privacy.php:71
+#: src/privacy/class-privacy.php:85
 msgid "Shop Marketing"
 msgstr ""
 
@@ -149,34 +150,226 @@ msgid "Support"
 msgstr ""
 
 #: src/admin/class-admin-shell.php:167
+#: src/admin/class-queue-page.php:75
+#: src/admin/class-queue-page.php:76
+msgid "Queue"
+msgstr ""
+
+#: src/admin/class-admin-shell.php:168
 #: src/admin/class-settings-page.php:47
 #: src/admin/class-settings-page.php:48
 msgid "Settings"
 msgstr ""
 
-#: src/admin/class-admin-shell.php:176
+#: src/admin/class-admin-shell.php:177
 msgid "Shop Marketing sections"
 msgstr ""
 
 #. translators: %s: theme name (Dark, Light or Auto).
-#: src/admin/class-admin-shell.php:193
-#: src/admin/class-admin-shell.php:198
+#: src/admin/class-admin-shell.php:194
+#: src/admin/class-admin-shell.php:199
 #, php-format
 msgid "Theme: %s"
 msgstr ""
 
-#. translators: %s: theme name (Dark, Light or Auto).
-#: src/admin/class-admin-shell.php:194
-#: src/admin/class-admin-shell.php:198
+#: src/admin/class-admin-shell.php:195
+#: src/admin/class-admin-shell.php:199
 msgid "Dark"
 msgstr ""
 
-#: src/admin/class-admin-shell.php:195
+#: src/admin/class-admin-shell.php:196
 msgid "Light"
 msgstr ""
 
-#: src/admin/class-admin-shell.php:196
+#: src/admin/class-admin-shell.php:197
 msgid "Auto"
+msgstr ""
+
+#: src/admin/class-queue-page.php:89
+msgid "You do not have permission to do this."
+msgstr ""
+
+#: src/admin/class-queue-page.php:145
+msgid "Due emails are waiting, because the scheduler has not run for over an hour."
+msgstr ""
+
+#. translators: %d: number of runs.
+#: src/admin/class-queue-page.php:148
+#, php-format
+msgid "%d run failed in the last 7 days."
+msgid_plural "%d runs failed in the last 7 days."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/admin/class-queue-page.php:156
+msgid "Open the queue"
+msgstr ""
+
+#: src/admin/class-queue-page.php:172
+msgid "Shop Marketing queue"
+msgstr ""
+
+#: src/admin/class-queue-page.php:177
+msgid "Due emails are waiting, because the scheduler has not run for over an hour. WP-Cron runs when somebody visits the site; if it is disabled, a system cron job must call wp-cron.php every minute."
+msgstr ""
+
+#: src/admin/class-queue-page.php:202
+msgid "Nothing was changed: the run is no longer marked as failed."
+msgstr ""
+
+#. translators: %d: number of runs.
+#: src/admin/class-queue-page.php:205
+#, php-format
+msgid "%d run dismissed."
+msgid_plural "%d runs dismissed."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of runs.
+#: src/admin/class-queue-page.php:208
+#, php-format
+msgid "%d run will be tried again within a minute."
+msgid_plural "%d runs will be tried again, starting within a minute."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/admin/class-queue-page.php:221
+msgid "Last scheduler run"
+msgstr ""
+
+#: src/admin/class-queue-page.php:221
+msgid "not yet"
+msgstr ""
+
+#: src/admin/class-queue-page.php:222
+msgid "Runs waiting for their next step"
+msgstr ""
+
+#: src/admin/class-queue-page.php:223
+msgid "Overdue by more than 15 minutes"
+msgstr ""
+
+#: src/admin/class-queue-page.php:224
+msgid "Being processed now"
+msgstr ""
+
+#: src/admin/class-queue-page.php:225
+#: src/admin/class-queue-page.php:276
+#: assets/js/flow-editor.js:1259
+msgid "Failed"
+msgstr ""
+
+#: src/admin/class-queue-page.php:226
+msgid "Flow emails sent in the last hour"
+msgstr ""
+
+#: src/admin/class-queue-page.php:227
+msgid "Flow emails sent in the last 24 hours"
+msgstr ""
+
+#: src/admin/class-queue-page.php:229
+#: src/admin/class-settings-page.php:151
+msgid "Hourly limit"
+msgstr ""
+
+#: src/admin/class-queue-page.php:231
+msgid "not set"
+msgstr ""
+
+#. translators: 1: emails sent in the current hour, 2: the limit.
+#: src/admin/class-queue-page.php:234
+#, php-format
+msgid "%1$s of %2$s used"
+msgstr ""
+
+#: src/admin/class-queue-page.php:243
+msgid "State of the queue"
+msgstr ""
+
+#: src/admin/class-queue-page.php:263
+msgid "Failed runs"
+msgstr ""
+
+#: src/admin/class-queue-page.php:265
+msgid "Retry all from the last 7 days"
+msgstr ""
+
+#: src/admin/class-queue-page.php:270
+msgid "No failed runs."
+msgstr ""
+
+#: src/admin/class-queue-page.php:274
+msgid "A failed email is tried again five times within about ten hours. Runs listed here gave up. A retry continues with the step that failed; messages already sent are not repeated."
+msgstr ""
+
+#: src/admin/class-queue-page.php:276
+#: src/admin/class-queue-page.php:322
+msgid "Run"
+msgstr ""
+
+#: src/admin/class-queue-page.php:276
+#: src/admin/class-queue-page.php:322
+#: assets/js/flow-editor.js:469
+msgid "Flow"
+msgstr ""
+
+#: src/admin/class-queue-page.php:276
+#: src/admin/class-queue-page.php:322
+#: src/integrations/core/class-send-email-action.php:55
+#: src/integrations/core/class-user-registered-trigger.php:80
+#: src/integrations/woocommerce/class-cart-abandoned-trigger.php:67
+#: src/privacy/class-privacy.php:107
+msgid "Email"
+msgstr ""
+
+#: src/admin/class-queue-page.php:276
+msgid "Reason"
+msgstr ""
+
+#: src/admin/class-queue-page.php:276
+msgid "Actions"
+msgstr ""
+
+#: src/admin/class-queue-page.php:293
+msgid "The step log is no longer available."
+msgstr ""
+
+#. translators: %d: run number.
+#: src/admin/class-queue-page.php:295
+#, php-format
+msgid "Retry run #%d"
+msgstr ""
+
+#: src/admin/class-queue-page.php:296
+msgid "Retry"
+msgstr ""
+
+#. translators: %d: run number.
+#: src/admin/class-queue-page.php:298
+#, php-format
+msgid "Dismiss run #%d"
+msgstr ""
+
+#: src/admin/class-queue-page.php:299
+msgid "Dismiss"
+msgstr ""
+
+#: src/admin/class-queue-page.php:314
+msgid "Next runs"
+msgstr ""
+
+#: src/admin/class-queue-page.php:317
+msgid "No runs are waiting."
+msgstr ""
+
+#: src/admin/class-queue-page.php:322
+msgid "Due"
+msgstr ""
+
+#. translators: %s: period of time, for example "5 minutes".
+#: src/admin/class-queue-page.php:362
+#, php-format
+msgid "%s ago"
 msgstr ""
 
 #: src/admin/class-settings-page.php:80
@@ -204,6 +397,7 @@ msgid "The first reminder of an abandoned cart flow starts at this moment."
 msgstr ""
 
 #: src/admin/class-settings-page.php:98
+#: src/admin/class-settings-page.php:119
 msgid "Consent checkbox label"
 msgstr ""
 
@@ -212,8 +406,10 @@ msgid "Shown at checkout under the email field while a flow uses a WooCommerce t
 msgstr ""
 
 #: src/admin/class-settings-page.php:103
-#: src/privacy/class-privacy.php:126
-#: src/privacy/class-privacy.php:227
+#: src/admin/class-settings-page.php:114
+#: src/privacy/class-privacy.php:127
+#: src/privacy/class-privacy.php:224
+#: src/privacy/class-privacy.php:270
 msgid "Marketing consent"
 msgstr ""
 
@@ -226,104 +422,148 @@ msgid "Applies to flows started by an abandoned cart or an order: their marketin
 msgstr ""
 
 #: src/admin/class-settings-page.php:111
-msgid "Sender"
+msgid "New accounts"
 msgstr ""
 
-#: src/admin/class-settings-page.php:114
-msgid "From name"
+#: src/admin/class-settings-page.php:115
+msgid "Ask for consent on the registration form and send marketing emails after registration only to those who agree"
 msgstr ""
 
 #: src/admin/class-settings-page.php:116
-msgid "Empty: the WooCommerce sender name, or the site title."
-msgstr ""
-
-#: src/admin/class-settings-page.php:119
-msgid "From address"
+msgid "Applies to flows started by a user registration, such as the welcome email. The checkbox appears on the My Account and WordPress registration forms while such a flow is active; at checkout the consent given there is used. Messages about the account itself do not need consent: untick \"Marketing email\" in that step."
 msgstr ""
 
 #: src/admin/class-settings-page.php:121
-msgid "Empty: the WooCommerce sender address, or the site default."
+msgid "Leave empty for the default text."
 msgstr ""
 
 #: src/admin/class-settings-page.php:127
-msgid "Tracking"
+msgid "Sender"
 msgstr ""
 
 #: src/admin/class-settings-page.php:130
-msgid "Clicks"
-msgstr ""
-
-#: src/admin/class-settings-page.php:131
-msgid "Count clicks on links in flow emails"
+msgid "From name"
 msgstr ""
 
 #: src/admin/class-settings-page.php:132
-msgid "Links pass through a signed redirect on your own site."
+msgid "Empty: the WooCommerce sender name, or the site title."
 msgstr ""
 
 #: src/admin/class-settings-page.php:135
-msgid "Opens"
-msgstr ""
-
-#: src/admin/class-settings-page.php:136
-msgid "Count opens with a tracking pixel"
+msgid "From address"
 msgstr ""
 
 #: src/admin/class-settings-page.php:137
-msgid "Off by default: open tracking is a privacy-sensitive technique and is unreliable because many mail apps block or preload images. Mention it in your privacy policy if you enable it."
+msgid "Empty: the WooCommerce sender address, or the site default."
 msgstr ""
 
-#: src/admin/class-settings-page.php:143
-msgid "Data retention"
+#: src/admin/class-settings-page.php:140
+msgid "Reply-to address"
 msgstr ""
 
-#: src/admin/class-settings-page.php:145
-#: src/privacy/class-privacy.php:102
-msgid "Saved carts"
+#: src/admin/class-settings-page.php:142
+msgid "Where answers to flow emails go. Empty: the From address."
 msgstr ""
 
-#: src/admin/class-settings-page.php:145
-msgid "Carts hold the shopper's email and are deleted after this many days."
-msgstr ""
-
-#: src/admin/class-settings-page.php:146
-msgid "Finished runs and statistics"
-msgstr ""
-
-#: src/admin/class-settings-page.php:146
-#: src/admin/class-settings-page.php:147
-msgid "0 keeps them indefinitely."
-msgstr ""
-
-#: src/admin/class-settings-page.php:147
-msgid "Step logs"
+#: src/admin/class-settings-page.php:148
+msgid "Sending"
 msgstr ""
 
 #: src/admin/class-settings-page.php:152
-msgid "Uninstall"
+msgid "flow emails per hour"
 msgstr ""
 
-#: src/admin/class-settings-page.php:155
-msgid "Plugin data"
+#: src/admin/class-settings-page.php:153
+msgid "0 means no limit. Set it below the limit of your hosting or mail provider, leaving room for order emails. Messages over the limit wait for the next hour and are not lost."
 msgstr ""
 
 #: src/admin/class-settings-page.php:156
+msgid "Failure alert"
+msgstr ""
+
+#: src/admin/class-settings-page.php:158
+msgid "Address informed when flow emails cannot be sent, at most once a day. Empty: no alert. The Queue screen always shows failed runs."
+msgstr ""
+
+#: src/admin/class-settings-page.php:164
+msgid "Tracking"
+msgstr ""
+
+#: src/admin/class-settings-page.php:167
+msgid "Clicks"
+msgstr ""
+
+#: src/admin/class-settings-page.php:168
+msgid "Count clicks on links in flow emails"
+msgstr ""
+
+#: src/admin/class-settings-page.php:169
+msgid "Links pass through a signed redirect on your own site."
+msgstr ""
+
+#: src/admin/class-settings-page.php:172
+msgid "Opens"
+msgstr ""
+
+#: src/admin/class-settings-page.php:173
+msgid "Count opens with a tracking pixel"
+msgstr ""
+
+#: src/admin/class-settings-page.php:174
+msgid "Off by default: open tracking is a privacy-sensitive technique and is unreliable because many mail apps block or preload images. Mention it in your privacy policy if you enable it."
+msgstr ""
+
+#: src/admin/class-settings-page.php:180
+msgid "Data retention"
+msgstr ""
+
+#: src/admin/class-settings-page.php:182
+#: src/privacy/class-privacy.php:103
+msgid "Saved carts"
+msgstr ""
+
+#: src/admin/class-settings-page.php:182
+msgid "Carts hold the shopper's email and are deleted after this many days."
+msgstr ""
+
+#: src/admin/class-settings-page.php:183
+msgid "Finished runs and statistics"
+msgstr ""
+
+#: src/admin/class-settings-page.php:183
+#: src/admin/class-settings-page.php:184
+msgid "0 keeps them indefinitely."
+msgstr ""
+
+#: src/admin/class-settings-page.php:184
+msgid "Step logs"
+msgstr ""
+
+#: src/admin/class-settings-page.php:189
+msgid "Uninstall"
+msgstr ""
+
+#: src/admin/class-settings-page.php:192
+msgid "Plugin data"
+msgstr ""
+
+#: src/admin/class-settings-page.php:193
 msgid "Delete all flows, statistics, saved carts and the unsubscribe list when the plugin is deleted"
 msgstr ""
 
-#: src/admin/class-settings-page.php:157
+#: src/admin/class-settings-page.php:194
 msgid "Off by default, so deleting and reinstalling the plugin keeps your flows. Deactivating never deletes data."
 msgstr ""
 
 #. translators: %d: number of unsubscribed addresses.
-#: src/admin/class-settings-page.php:166
+#: src/admin/class-settings-page.php:203
 #, php-format
 msgid "%d address is on the unsubscribe list."
 msgid_plural "%d addresses are on the unsubscribe list."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/class-settings-page.php:193
+#: src/admin/class-settings-page.php:230
 msgid "days"
 msgstr ""
 
@@ -333,53 +573,57 @@ msgstr ""
 msgid "Beziworld - Shop Marketing requires PHP %1$s or higher. You are running PHP %2$s."
 msgstr ""
 
-#: src/class-settings.php:115
+#: src/class-settings.php:131
+msgid "Email me news and offers from this shop. I can unsubscribe at any time."
+msgstr ""
+
+#: src/class-settings.php:143
 msgid "Email me a reminder if I leave my cart, and follow-ups about my order. I can unsubscribe at any time."
 msgstr ""
 
-#: src/email/class-email-preview.php:83
-#: src/email/class-email-preview.php:212
+#: src/email/class-email-preview.php:84
+#: src/email/class-email-preview.php:214
 msgid "Built-in sample data."
 msgstr ""
 
 #. translators: %s: order number.
-#: src/email/class-email-preview.php:195
+#: src/email/class-email-preview.php:197
 #, php-format
 msgid "Sample data from order #%s."
 msgstr ""
 
-#: src/email/class-email-preview.php:206
+#: src/email/class-email-preview.php:208
 msgid "Sample data from the most recent saved cart."
 msgstr ""
 
-#: src/email/class-email-preview.php:227
+#: src/email/class-email-preview.php:229
 msgctxt "sample first name in test emails"
 msgid "Alex"
 msgstr ""
 
-#: src/email/class-email-preview.php:228
+#: src/email/class-email-preview.php:230
 msgctxt "sample product name in test emails"
 msgid "Sample product"
 msgstr ""
 
-#: src/email/class-email-preview.php:235
+#: src/email/class-email-preview.php:237
 msgctxt "sample last name in test emails"
 msgid "Sample"
 msgstr ""
 
 #. translators: %s: the email subject.
-#: src/email/class-mailer.php:236
+#: src/email/class-mailer.php:253
 #, php-format
 msgid "[Test] %s"
 msgstr ""
 
 #. translators: %s: the shop name.
-#: src/email/class-mailer.php:370
+#: src/email/class-mailer.php:458
 #, php-format
 msgid "You are receiving this email from %s."
 msgstr ""
 
-#: src/email/class-mailer.php:376
+#: src/email/class-mailer.php:464
 #: src/email/class-tracking-endpoint.php:233
 #: src/email/class-tracking-endpoint.php:278
 msgid "Unsubscribe"
@@ -401,7 +645,35 @@ msgstr ""
 msgid "Stop marketing emails from %2$s to %1$s?"
 msgstr ""
 
-#: src/engine/class-scheduler.php:74
+#. translators: 1: site name, 2: number of runs.
+#: src/engine/class-queue-monitor.php:129
+#, php-format
+msgid "[%1$s] %2$d automated email run failed"
+msgid_plural "[%1$s] %2$d automated email runs failed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/engine/class-queue-monitor.php:146
+msgid "Shop Marketing could not finish these runs, also after several retries:"
+msgstr ""
+
+#. translators: %d: number of runs not listed.
+#: src/engine/class-queue-monitor.php:155
+#, php-format
+msgid "... and %d more."
+msgid_plural "... and %d more."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/engine/class-queue-monitor.php:161
+msgid "Check the reason and try them again on the queue screen:"
+msgstr ""
+
+#: src/engine/class-queue-monitor.php:164
+msgid "You receive this message at most once a day. Change the address in Shop Marketing > Settings."
+msgstr ""
+
+#: src/engine/class-scheduler.php:79
 msgid "Every minute (Shop Marketing)"
 msgstr ""
 
@@ -414,7 +686,7 @@ msgid "A post, page, product or other public content is published for the first 
 msgstr ""
 
 #: src/integrations/core/class-post-published-trigger.php:41
-#: src/integrations/core/class-user-registered-trigger.php:41
+#: src/integrations/core/class-user-registered-trigger.php:44
 msgid "WordPress"
 msgstr ""
 
@@ -448,13 +720,6 @@ msgstr ""
 
 #: src/integrations/core/class-send-email-action.php:50
 msgid "Sends an email in the style of your shop emails, with an unsubscribe link for marketing messages."
-msgstr ""
-
-#: src/integrations/core/class-send-email-action.php:55
-#: src/integrations/core/class-user-registered-trigger.php:76
-#: src/integrations/woocommerce/class-cart-abandoned-trigger.php:67
-#: src/privacy/class-privacy.php:106
-msgid "Email"
 msgstr ""
 
 #: src/integrations/core/class-send-email-action.php:63
@@ -512,7 +777,7 @@ msgid "Saves a value under a key, for example a flag that a customer already rec
 msgstr ""
 
 #: src/integrations/core/class-set-datastore-action.php:49
-#: src/privacy/class-privacy.php:187
+#: src/privacy/class-privacy.php:193
 #: assets/js/flow-editor.js:965
 msgid "Data"
 msgstr ""
@@ -539,40 +804,45 @@ msgstr ""
 msgid "Stored"
 msgstr ""
 
-#: src/integrations/core/class-user-registered-trigger.php:31
+#: src/integrations/core/class-user-registered-trigger.php:34
 msgid "User registers"
 msgstr ""
 
-#: src/integrations/core/class-user-registered-trigger.php:36
+#: src/integrations/core/class-user-registered-trigger.php:39
 msgid "A new user or customer account is created."
 msgstr ""
 
-#: src/integrations/core/class-user-registered-trigger.php:75
+#: src/integrations/core/class-user-registered-trigger.php:79
 msgid "User ID"
 msgstr ""
 
-#: src/integrations/core/class-user-registered-trigger.php:77
+#: src/integrations/core/class-user-registered-trigger.php:81
 msgid "Username"
 msgstr ""
 
-#: src/integrations/core/class-user-registered-trigger.php:78
+#: src/integrations/core/class-user-registered-trigger.php:82
 msgid "Display name"
 msgstr ""
 
-#: src/integrations/core/class-user-registered-trigger.php:79
+#: src/integrations/core/class-user-registered-trigger.php:83
 #: src/integrations/woocommerce/class-cart-abandoned-trigger.php:68
-#: src/integrations/woocommerce/class-order-trigger.php:120
-#: src/privacy/class-privacy.php:110
+#: src/integrations/woocommerce/class-order-trigger.php:180
+#: src/privacy/class-privacy.php:111
 msgid "First name"
 msgstr ""
 
-#: src/integrations/core/class-user-registered-trigger.php:80
-#: src/integrations/woocommerce/class-order-trigger.php:121
+#: src/integrations/core/class-user-registered-trigger.php:84
+#: src/integrations/woocommerce/class-order-trigger.php:181
 msgid "Last name"
 msgstr ""
 
-#: src/integrations/core/class-user-registered-trigger.php:81
+#: src/integrations/core/class-user-registered-trigger.php:85
 msgid "Account page URL"
+msgstr ""
+
+#: src/integrations/core/class-user-registered-trigger.php:86
+#: src/integrations/woocommerce/class-order-trigger.php:195
+msgid "Marketing consent (yes or no)"
 msgstr ""
 
 #: src/integrations/woocommerce/class-cart-abandoned-trigger.php:39
@@ -586,17 +856,18 @@ msgstr ""
 #: src/integrations/woocommerce/class-cart-abandoned-trigger.php:49
 #: src/integrations/woocommerce/class-create-coupon-action.php:62
 #: src/integrations/woocommerce/class-order-status-changed-trigger.php:55
-#: src/integrations/woocommerce/class-order-trigger.php:77
+#: src/integrations/woocommerce/class-order-trigger.php:82
+#: src/integrations/woocommerce/class-order-unpaid-trigger.php:70
 msgid "WooCommerce"
 msgstr ""
 
 #: src/integrations/woocommerce/class-cart-abandoned-trigger.php:69
-#: src/integrations/woocommerce/class-order-trigger.php:122
+#: src/integrations/woocommerce/class-order-trigger.php:182
 msgid "Greeting, e.g. \"Hi Anna,\""
 msgstr ""
 
 #: src/integrations/woocommerce/class-cart-abandoned-trigger.php:70
-#: src/integrations/woocommerce/class-order-trigger.php:123
+#: src/integrations/woocommerce/class-order-trigger.php:183
 msgid "Customer ID (0 for guests)"
 msgstr ""
 
@@ -609,22 +880,22 @@ msgid "Cart total (number)"
 msgstr ""
 
 #: src/integrations/woocommerce/class-cart-abandoned-trigger.php:73
-#: src/integrations/woocommerce/class-order-trigger.php:127
+#: src/integrations/woocommerce/class-order-trigger.php:187
 msgid "Currency"
 msgstr ""
 
 #: src/integrations/woocommerce/class-cart-abandoned-trigger.php:74
-#: src/integrations/woocommerce/class-order-trigger.php:128
+#: src/integrations/woocommerce/class-order-trigger.php:188
 msgid "Number of items"
 msgstr ""
 
 #: src/integrations/woocommerce/class-cart-abandoned-trigger.php:75
-#: src/integrations/woocommerce/class-order-trigger.php:129
+#: src/integrations/woocommerce/class-order-trigger.php:189
 msgid "Product names"
 msgstr ""
 
 #: src/integrations/woocommerce/class-cart-abandoned-trigger.php:76
-#: src/integrations/woocommerce/class-order-trigger.php:130
+#: src/integrations/woocommerce/class-order-trigger.php:190
 msgid "Item table (HTML)"
 msgstr ""
 
@@ -632,18 +903,18 @@ msgstr ""
 msgid "Link that restores the cart"
 msgstr ""
 
-#: src/integrations/woocommerce/class-cart-tracker.php:575
+#: src/integrations/woocommerce/class-cart-tracker.php:663
 msgid "This link to your saved cart has expired."
 msgstr ""
 
 #. translators: %s: comma-separated list of product names.
-#: src/integrations/woocommerce/class-cart-tracker.php:606
+#: src/integrations/woocommerce/class-cart-tracker.php:694
 #, php-format
 msgid "Some products from your saved cart could not be added, or not in the saved quantity: %s."
 msgstr ""
 
 #. translators: %d: product ID.
-#: src/integrations/woocommerce/class-cart-tracker.php:676
+#: src/integrations/woocommerce/class-cart-tracker.php:764
 #, php-format
 msgid "product #%d"
 msgstr ""
@@ -708,18 +979,17 @@ msgstr ""
 msgid "Link that restores the cart and applies the coupon"
 msgstr ""
 
-#. translators: %s: customer's first name.
-#: src/integrations/woocommerce/class-order-data.php:209
+#: src/integrations/woocommerce/class-order-data.php:225
 #, php-format
 msgid "Hi %s,"
 msgstr ""
 
-#: src/integrations/woocommerce/class-order-data.php:210
+#: src/integrations/woocommerce/class-order-data.php:226
 msgid "Hello,"
 msgstr ""
 
 #. translators: %s: product name.
-#: src/integrations/woocommerce/class-order-data.php:274
+#: src/integrations/woocommerce/class-order-data.php:294
 #, php-format
 msgid "Review %s"
 msgstr ""
@@ -757,298 +1027,373 @@ msgstr ""
 msgid "New status"
 msgstr ""
 
-#: src/integrations/woocommerce/class-order-trigger.php:55
+#: src/integrations/woocommerce/class-order-trigger.php:60
 msgid "Order is placed"
 msgstr ""
 
-#: src/integrations/woocommerce/class-order-trigger.php:57
+#: src/integrations/woocommerce/class-order-trigger.php:62
 msgid "Order is paid"
 msgstr ""
 
-#: src/integrations/woocommerce/class-order-trigger.php:59
+#: src/integrations/woocommerce/class-order-trigger.php:64
 msgid "Order is completed"
 msgstr ""
 
-#: src/integrations/woocommerce/class-order-trigger.php:67
+#: src/integrations/woocommerce/class-order-trigger.php:72
 msgid "A customer places an order at checkout, before payment is confirmed."
 msgstr ""
 
-#: src/integrations/woocommerce/class-order-trigger.php:69
-msgid "Payment for an order is confirmed."
+#: src/integrations/woocommerce/class-order-trigger.php:74
+msgid "Payment for an order is confirmed: online, or by you when a bank transfer or cash on delivery arrives."
 msgstr ""
 
-#: src/integrations/woocommerce/class-order-trigger.php:71
+#: src/integrations/woocommerce/class-order-trigger.php:76
 msgid "An order is marked as completed, usually after it was shipped."
 msgstr ""
 
-#: src/integrations/woocommerce/class-order-trigger.php:117
+#: src/integrations/woocommerce/class-order-trigger.php:177
 msgid "Order ID"
 msgstr ""
 
-#: src/integrations/woocommerce/class-order-trigger.php:118
+#: src/integrations/woocommerce/class-order-trigger.php:178
 msgid "Order number"
 msgstr ""
 
-#: src/integrations/woocommerce/class-order-trigger.php:119
+#: src/integrations/woocommerce/class-order-trigger.php:179
 msgid "Billing email"
 msgstr ""
 
-#: src/integrations/woocommerce/class-order-trigger.php:124
+#: src/integrations/woocommerce/class-order-trigger.php:184
 msgid "Order status"
 msgstr ""
 
-#: src/integrations/woocommerce/class-order-trigger.php:125
+#: src/integrations/woocommerce/class-order-trigger.php:185
 msgid "Order total"
 msgstr ""
 
-#: src/integrations/woocommerce/class-order-trigger.php:126
+#: src/integrations/woocommerce/class-order-trigger.php:186
 msgid "Order total (number)"
 msgstr ""
 
-#: src/integrations/woocommerce/class-order-trigger.php:131
+#: src/integrations/woocommerce/class-order-trigger.php:191
 msgid "Review link of the first product"
 msgstr ""
 
-#: src/integrations/woocommerce/class-order-trigger.php:132
+#: src/integrations/woocommerce/class-order-trigger.php:192
 msgid "Review links of all products (HTML)"
 msgstr ""
 
-#: src/integrations/woocommerce/class-order-trigger.php:133
+#: src/integrations/woocommerce/class-order-trigger.php:193
 msgid "Order page URL"
 msgstr ""
 
-#: src/integrations/woocommerce/class-order-trigger.php:134
+#: src/integrations/woocommerce/class-order-trigger.php:194
 msgid "Billing country"
 msgstr ""
 
-#: src/integrations/woocommerce/class-order-trigger.php:135
-msgid "Marketing consent (yes or no)"
-msgstr ""
-
-#: src/integrations/woocommerce/class-order-trigger.php:136
+#: src/integrations/woocommerce/class-order-trigger.php:196
 msgid "First order of the customer (yes or no)"
 msgstr ""
 
-#: src/privacy/class-privacy.php:114
+#: src/integrations/woocommerce/class-order-unpaid-trigger.php:60
+msgid "Order is not paid"
+msgstr ""
+
+#: src/integrations/woocommerce/class-order-unpaid-trigger.php:65
+msgid "A customer places an order at checkout but does not complete the payment, or the payment fails."
+msgstr ""
+
+#: src/integrations/woocommerce/class-order-unpaid-trigger.php:131
+msgid "Start after"
+msgstr ""
+
+#: src/integrations/woocommerce/class-order-unpaid-trigger.php:135
+msgid "Time the customer has to finish the payment. WooCommerce may cancel unpaid orders after the \"Hold stock\" time (WooCommerce > Settings > Products > Inventory); a cancelled order gets no reminder, so choose a shorter time here."
+msgstr ""
+
+#: src/integrations/woocommerce/class-order-unpaid-trigger.php:158
+msgid "Payment link"
+msgstr ""
+
+#. translators: %d: number of minutes.
+#: src/integrations/woocommerce/class-order-unpaid-trigger.php:173
+#, php-format
+msgid "%d minute"
+msgid_plural "%d minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of hours.
+#: src/integrations/woocommerce/class-order-unpaid-trigger.php:178
+#, php-format
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/privacy/class-privacy.php:115
 msgid "Cart contents"
 msgstr ""
 
-#: src/privacy/class-privacy.php:118
-#: src/privacy/class-privacy.php:179
+#: src/privacy/class-privacy.php:119
+#: src/privacy/class-privacy.php:185
 #: assets/js/flow-editor.js:1269
 msgid "Status"
 msgstr ""
 
-#: src/privacy/class-privacy.php:122
+#: src/privacy/class-privacy.php:123
 msgid "Last activity (UTC)"
 msgstr ""
 
-#: src/privacy/class-privacy.php:127
-#: src/privacy/class-privacy.php:228
+#: src/privacy/class-privacy.php:128
+#: src/privacy/class-privacy.php:225
+#: src/privacy/class-privacy.php:271
 #: assets/js/flow-editor.js:1203
 msgid "No"
 msgstr ""
 
-#: src/privacy/class-privacy.php:127
-#: src/privacy/class-privacy.php:228
+#: src/privacy/class-privacy.php:128
+#: src/privacy/class-privacy.php:225
+#: src/privacy/class-privacy.php:271
 #: assets/js/flow-editor.js:1203
 msgid "Yes"
 msgstr ""
 
-#: src/privacy/class-privacy.php:130
+#: src/privacy/class-privacy.php:131
 msgid "Consent given on (UTC)"
 msgstr ""
 
-#: src/privacy/class-privacy.php:134
-#: src/privacy/class-privacy.php:235
+#: src/privacy/class-privacy.php:135
+#: src/privacy/class-privacy.php:232
+#: src/privacy/class-privacy.php:278
 msgid "Consent text shown"
 msgstr ""
 
-#: src/privacy/class-privacy.php:138
-#: src/privacy/class-privacy.php:239
+#: src/privacy/class-privacy.php:139
+#: src/privacy/class-privacy.php:236
+#: src/privacy/class-privacy.php:282
 msgid "Consent source"
 msgstr ""
 
-#: src/privacy/class-privacy.php:149
+#: src/privacy/class-privacy.php:155
 msgid "Marketing email preferences"
 msgstr ""
 
-#: src/privacy/class-privacy.php:153
+#: src/privacy/class-privacy.php:159
 msgid "Unsubscribed on (UTC)"
 msgstr ""
 
-#: src/privacy/class-privacy.php:171
+#: src/privacy/class-privacy.php:177
 msgid "Marketing automation runs"
 msgstr ""
 
-#: src/privacy/class-privacy.php:175
+#: src/privacy/class-privacy.php:181
 msgid "Flow ID"
 msgstr ""
 
-#: src/privacy/class-privacy.php:183
+#: src/privacy/class-privacy.php:189
 #: assets/js/flow-editor.js:1269
 msgid "Started (UTC)"
 msgstr ""
 
-#: src/privacy/class-privacy.php:219
-msgid "Marketing consent at checkout"
+#: src/privacy/class-privacy.php:220
+msgid "Marketing consent at registration"
 msgstr ""
 
-#: src/privacy/class-privacy.php:223
-msgid "Order"
-msgstr ""
-
-#: src/privacy/class-privacy.php:231
+#: src/privacy/class-privacy.php:228
+#: src/privacy/class-privacy.php:274
 msgid "Recorded on (UTC)"
 msgstr ""
 
+#: src/privacy/class-privacy.php:262
+msgid "Marketing consent at checkout"
+msgstr ""
+
+#: src/privacy/class-privacy.php:266
+msgid "Order"
+msgstr ""
+
 #. translators: %d: number of orders.
-#: src/privacy/class-privacy.php:318
+#: src/privacy/class-privacy.php:368
 #, php-format
 msgid "Marketing consent records were removed from %d order."
 msgid_plural "Marketing consent records were removed from %d orders."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/privacy/class-privacy.php:325
+#: src/privacy/class-privacy.php:375
 msgid "The unsubscribe entry was kept so that no marketing emails are sent to this address again."
 msgstr ""
 
-#: src/privacy/class-privacy.php:378
+#: src/privacy/class-privacy.php:428
 msgid "If you agree at checkout, we store your email address, first name and the contents of your cart so that we can remind you about a cart you left and send follow-up emails about your order, such as a request to review the products you bought. Every such email contains a link to unsubscribe."
 msgstr ""
 
-#: src/privacy/class-privacy.php:379
-msgid "As proof of your choice, we record when you agreed, the exact wording of the checkbox you ticked and the checkout it was shown on, together with your order or saved cart."
+#: src/privacy/class-privacy.php:429
+msgid "As proof of your choice, we record when you agreed, the exact wording of the checkbox you ticked and the checkout it was shown on, together with your order, saved cart or account."
 msgstr ""
 
-#: src/privacy/class-privacy.php:380
+#: src/privacy/class-privacy.php:430
 msgid "Saved carts are deleted automatically after the retention period set by the shop. When you unsubscribe, we keep your email address on a suppression list so that we do not email you again."
 msgstr ""
 
-#: src/privacy/class-privacy.php:381
+#: src/privacy/class-privacy.php:431
+msgid "If you place an order and the payment is not completed, we may send you a message with a link to pay for it."
+msgstr ""
+
+#: src/privacy/class-privacy.php:432
 msgid "If enabled by the shop, our emails record when a link in them is clicked or when the email is opened, to measure which messages are useful."
 msgstr ""
 
-#: src/recipes/class-recipes.php:69
+#: src/recipes/class-recipes.php:70
 msgid "Abandoned cart recovery"
 msgstr ""
 
-#: src/recipes/class-recipes.php:70
-msgid "Two reminders after a shopper leaves the checkout: one after the configured idle time, a second a day later with a single-use 10% coupon. Stops as soon as the order is placed."
-msgstr ""
-
-#: src/recipes/class-recipes.php:81
-msgid "You left something in your cart"
+#: src/recipes/class-recipes.php:71
+msgid "Two reminders after a shopper leaves the checkout: one after the configured idle time, a second a day later with a single-use 10% coupon. Stops as soon as the order is paid or accepted."
 msgstr ""
 
 #: src/recipes/class-recipes.php:82
+msgid "You left something in your cart"
+msgstr ""
+
+#: src/recipes/class-recipes.php:83
 msgid "Your cart is waiting"
 msgstr ""
 
-#: src/recipes/class-recipes.php:86
+#: src/recipes/class-recipes.php:87
 msgid "You left these products in your cart:"
 msgstr ""
 
-#: src/recipes/class-recipes.php:89
+#: src/recipes/class-recipes.php:90
 msgid "Return to your cart"
 msgstr ""
 
-#: src/recipes/class-recipes.php:119
+#: src/recipes/class-recipes.php:120
 msgid "A discount for the products in your cart"
 msgstr ""
 
-#: src/recipes/class-recipes.php:120
+#: src/recipes/class-recipes.php:121
 msgid "Still thinking it over?"
 msgstr ""
 
 #. translators: Keep the {{steps.coupon.coupon_code}} and {{steps.coupon.expires}} tokens unchanged.
-#: src/recipes/class-recipes.php:124
+#: src/recipes/class-recipes.php:125
 msgid "Use the code {{steps.coupon.coupon_code}} to get 10% off your order. It is valid until {{steps.coupon.expires}} and can be used once."
 msgstr ""
 
-#: src/recipes/class-recipes.php:127
+#: src/recipes/class-recipes.php:128
 msgid "Complete your order"
 msgstr ""
 
-#: src/recipes/class-recipes.php:136
+#: src/recipes/class-recipes.php:137
+msgid "Unpaid order reminder"
+msgstr ""
+
+#: src/recipes/class-recipes.php:138
+msgid "When a customer places an order but the online payment is not completed or fails, sends one message with a link to pay. Stops as soon as the order is paid or cancelled."
+msgstr ""
+
+#. translators: Keep the {{trigger.order_number}} token unchanged.
+#: src/recipes/class-recipes.php:151
+msgid "Your order #{{trigger.order_number}} is waiting for payment"
+msgstr ""
+
+#: src/recipes/class-recipes.php:152
+msgid "Complete your payment"
+msgstr ""
+
+#. translators: Keep the {{trigger.order_number}} token unchanged.
+#: src/recipes/class-recipes.php:157
+msgid "We received your order #{{trigger.order_number}}, but the payment was not completed. Your products:"
+msgstr ""
+
+#: src/recipes/class-recipes.php:160
+msgid "Pay for the order"
+msgstr ""
+
+#: src/recipes/class-recipes.php:161
+msgid "If you have already paid, please ignore this message."
+msgstr ""
+
+#: src/recipes/class-recipes.php:170
 msgid "Review request"
 msgstr ""
 
-#: src/recipes/class-recipes.php:137
+#: src/recipes/class-recipes.php:171
 msgid "Seven days after an order is completed, asks customers who agreed to follow-ups to review what they bought. A refund or cancellation stops it."
 msgstr ""
 
-#: src/recipes/class-recipes.php:171
+#: src/recipes/class-recipes.php:205
 msgid "How do you like your order?"
 msgstr ""
 
-#: src/recipes/class-recipes.php:172
+#: src/recipes/class-recipes.php:206
 msgid "Share your opinion"
 msgstr ""
 
 #. translators: Keep the {{trigger.order_number}} token unchanged.
-#: src/recipes/class-recipes.php:177
+#: src/recipes/class-recipes.php:211
 msgid "Thank you for order #{{trigger.order_number}}."
 msgstr ""
 
-#: src/recipes/class-recipes.php:178
+#: src/recipes/class-recipes.php:212
 msgid "A short review helps other customers choose and helps us improve. It takes a minute:"
 msgstr ""
 
-#: src/recipes/class-recipes.php:189
+#: src/recipes/class-recipes.php:223
 msgid "Thank you after the first order"
 msgstr ""
 
-#: src/recipes/class-recipes.php:190
+#: src/recipes/class-recipes.php:224
 msgid "When a customer's first order is completed, sends a personal thank-you. Later orders of the same customer are skipped."
 msgstr ""
 
-#: src/recipes/class-recipes.php:216
+#: src/recipes/class-recipes.php:250
 msgid "Thank you for your first order"
 msgstr ""
 
-#: src/recipes/class-recipes.php:217
+#: src/recipes/class-recipes.php:251
 msgid "Thank you for choosing us"
 msgstr ""
 
 #. translators: Keep the {{trigger.order_number}} token unchanged.
-#: src/recipes/class-recipes.php:222
+#: src/recipes/class-recipes.php:256
 msgid "Your first order #{{trigger.order_number}} is on its way to you. Thank you for your trust."
 msgstr ""
 
-#: src/recipes/class-recipes.php:223
+#: src/recipes/class-recipes.php:257
 msgid "If anything is not right, just reply to this email and we will help."
 msgstr ""
 
-#: src/recipes/class-recipes.php:234
+#: src/recipes/class-recipes.php:268
 msgid "Welcome email"
 msgstr ""
 
-#: src/recipes/class-recipes.php:235
+#: src/recipes/class-recipes.php:269
 msgid "Greets every new customer account with a link to the account page."
 msgstr ""
 
 #. translators: %s: site name.
-#: src/recipes/class-recipes.php:247
+#: src/recipes/class-recipes.php:281
 #, php-format
 msgid "Welcome to %s"
 msgstr ""
 
-#: src/recipes/class-recipes.php:248
+#: src/recipes/class-recipes.php:282
 msgid "Welcome"
 msgstr ""
 
 #. translators: Keep the {{trigger.display_name}} token unchanged.
-#: src/recipes/class-recipes.php:252
+#: src/recipes/class-recipes.php:286
 msgid "Hi {{trigger.display_name}}, thank you for creating an account."
 msgstr ""
 
-#: src/recipes/class-recipes.php:253
+#: src/recipes/class-recipes.php:287
 msgid "You can see your orders and update your details on your account page."
 msgstr ""
 
-#: src/recipes/class-recipes.php:255
+#: src/recipes/class-recipes.php:289
 msgid "Go to your account"
 msgstr ""
 
@@ -1284,10 +1629,6 @@ msgstr ""
 msgid "WP-Cron is disabled on this site. Delays and reminders run only when a system cron job calls wp-cron.php."
 msgstr ""
 
-#: assets/js/flow-editor.js:469
-msgid "Flow"
-msgstr ""
-
 #: assets/js/flow-editor.js:472
 #: assets/js/flow-editor.js:1652
 msgid "Clicked"
@@ -1491,10 +1832,6 @@ msgstr ""
 
 #: assets/js/flow-editor.js:1258
 msgid "Completed"
-msgstr ""
-
-#: assets/js/flow-editor.js:1259
-msgid "Failed"
 msgstr ""
 
 #: assets/js/flow-editor.js:1260

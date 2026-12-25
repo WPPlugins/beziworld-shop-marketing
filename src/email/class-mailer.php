@@ -10,7 +10,9 @@ declare(strict_types=1);
 namespace Beziworld\ShopMarketing\Email;
 
 use Beziworld\ShopMarketing\Integrations\Woocommerce\CartAbandonedTrigger;
+use Beziworld\ShopMarketing\Integrations\Core\UserRegisteredTrigger;
 use Beziworld\ShopMarketing\Integrations\Woocommerce\OrderStatusChangedTrigger;
+use Beziworld\ShopMarketing\Integrations\Woocommerce\OrderUnpaidTrigger;
 use Beziworld\ShopMarketing\Integrations\Woocommerce\WoocommerceIntegration;
 use Beziworld\ShopMarketing\Repositories\EventRepository;
 use Beziworld\ShopMarketing\Repositories\SuppressionRepository;
@@ -31,7 +33,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * recorded "yes". They carry an unsubscribe link plus the List-Unsubscribe
  * headers mail providers use for their one-click button. Links are rewritten
  * through a signed click-tracking redirect when click tracking is on; an open
- * pixel is added only when open tracking is explicitly enabled.
+ * pixel is added only when open tracking is explicitly enabled. A plain text
+ * version accompanies the HTML.
  *
  * Sending is at most once per run step. A "sending" marker is recorded before
  * wp_mail() is called and a "sent" event after it succeeded. A repeated
@@ -55,7 +58,8 @@ final class Mailer
 
     /**
      * Trigger keys whose runs always need marketing consent: the abandoned
-     * cart and order triggers. The list is fixed here, so the gate stays
+     * cart and order triggers. User registration joins them while the
+     * "registration_consent_required" setting is on. The list is fixed here, so the gate stays
      * closed even while WooCommerce is inactive; the filter can only add keys.
      */
     private const CONSENT_TRIGGERS = [
@@ -64,6 +68,7 @@ final class Mailer
         WoocommerceIntegration::ORDER_PAID,
         WoocommerceIntegration::ORDER_COMPLETED,
         OrderStatusChangedTrigger::KEY,
+        OrderUnpaidTrigger::KEY,
     ];
 
     private SuppressionRepository $suppressions;
@@ -79,7 +84,8 @@ final class Mailer
     /**
      * @param array<string, int|string> $meta flow_id, run_id, node_id of the sending step, and
      *                                        optionally trigger_key and consent of the run.
-     * @return array<string, mixed> sent (bool), to, and reason when not sent.
+     * @return array<string, mixed> sent (bool), to, and reason when not sent; "_defer" holds the
+     *                              seconds to wait when the hourly limit is reached.
      */
     public function send( string $to, string $subject, string $heading, string $body, array $meta, bool $marketing = true ): array
     {
@@ -130,6 +136,16 @@ final class Mailer
             ];
         }
 
+        $wait = SendQuota::reserve();
+        if ( $wait > 0 ) {
+            return [
+                'sent'   => false,
+                'to'     => $to,
+                'reason' => 'hourly_limit',
+                '_defer' => $wait,
+            ];
+        }
+
         $unsubscribe_url = $marketing ? TrackingEndpoint::url(
             TrackingEndpoint::UNSUBSCRIBE,
             [
@@ -141,6 +157,7 @@ final class Mailer
         ) : '';
 
         $body = wpautop( $body );
+        $text = $this->text_version( '' !== $heading ? $heading : $subject, '' !== $unsubscribe_url ? $body . $this->footer( $unsubscribe_url ) : $body );
 
         if ( Settings::get( 'track_clicks' ) && $run_id > 0 ) {
             $body = $this->track_links( $body, $flow_id, $run_id, $node_id );
@@ -174,7 +191,7 @@ final class Mailer
             $this->events->record( $flow_id, $run_id, $node_id, EventRepository::TYPE_SENDING );
         }
 
-        [ $sent, $error ] = $this->deliver( $to, $subject, $html, $headers );
+        [ $sent, $error ] = $this->deliver( $to, $subject, $html, $headers, $text );
 
         if ( $sent ) {
             $this->events->record( $flow_id, $run_id, $node_id, EventRepository::TYPE_SENT );
@@ -235,7 +252,9 @@ final class Mailer
         /* translators: %s: the email subject. */
         $test_subject = sprintf( __( '[Test] %s', 'beziworld-shop-marketing' ), $subject );
 
-        [ $sent, $error ] = $this->deliver( $to, $test_subject, $this->render( $subject, $heading, $body, $marketing ), $this->base_headers() );
+        $text = $this->text_version( '' !== $heading ? $heading : $subject, wpautop( $body ) . ( $marketing ? $this->footer( '#' ) : '' ) );
+
+        [ $sent, $error ] = $this->deliver( $to, $test_subject, $this->render( $subject, $heading, $body, $marketing ), $this->base_headers(), $text );
 
         return $sent
             ? [
@@ -253,11 +272,24 @@ final class Mailer
     /**
      * Hand a message to wp_mail() and capture the error it reports.
      *
+     * While the message is being sent, the PHPMailer object of WordPress is
+     * replaced by {@see FlowPhpMailer}, which leaves the unsubscribe header
+     * readable. An object of another class, set by a mail plugin, is kept.
+     *
      * @param array<int, string> $headers
+     * @param string             $text    Plain text version of the message.
      * @return array{0: bool, 1: string} Whether it was accepted, and the error message.
      */
-    private function deliver( string $to, string $subject, string $html, array $headers ): array
+    private function deliver( string $to, string $subject, string $html, array $headers, string $text ): array
     {
+        $previous = $GLOBALS['phpmailer'] ?? null;
+        $replaced = self::use_flow_mailer( $previous );
+        $add_text = static function ( $phpmailer ) use ( $text ): void {
+            if ( '' !== $text && $phpmailer instanceof \PHPMailer\PHPMailer\PHPMailer && '' === (string) $phpmailer->AltBody ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer property.
+                $phpmailer->AltBody = $text; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer property.
+            }
+        };
+
         $error    = '';
         $listener = static function ( $wp_error ) use ( &$error ): void {
             if ( $wp_error instanceof \WP_Error ) {
@@ -266,14 +298,61 @@ final class Mailer
         };
 
         add_action( 'wp_mail_failed', $listener );
-        $sent = (bool) wp_mail( $to, wp_specialchars_decode( $subject, ENT_QUOTES ), $html, $headers );
-        remove_action( 'wp_mail_failed', $listener );
+        add_action( 'phpmailer_init', $add_text );
+        try {
+            $sent = (bool) wp_mail( $to, wp_specialchars_decode( $subject, ENT_QUOTES ), $html, $headers );
+        } finally {
+            remove_action( 'phpmailer_init', $add_text );
+            remove_action( 'wp_mail_failed', $listener );
+
+            if ( $replaced ) {
+                $GLOBALS['phpmailer'] = $previous; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restores the object replaced above.
+            }
+        }
 
         return [ $sent, $error ];
     }
 
     /**
-     * Content type and, when configured, the From header.
+     * Make wp_mail() use {@see FlowPhpMailer}, unless a mail plugin has set
+     * its own object.
+     *
+     * @param mixed $current The PHPMailer object in use, or null.
+     * @return bool Whether the object was replaced.
+     */
+    private static function use_flow_mailer( $current ): bool
+    {
+        if ( is_object( $current ) && ! in_array( get_class( $current ), [ 'PHPMailer\PHPMailer\PHPMailer', 'WP_PHPMailer' ], true ) ) {
+            return false;
+        }
+
+        if ( ! class_exists( '\PHPMailer\PHPMailer\PHPMailer', false ) ) {
+            require_once ABSPATH . WPINC . '/PHPMailer/PHPMailer.php';
+            require_once ABSPATH . WPINC . '/PHPMailer/SMTP.php';
+            require_once ABSPATH . WPINC . '/PHPMailer/Exception.php';
+        }
+
+        $mailer = new FlowPhpMailer( true );
+
+        FlowPhpMailer::$validator = static function ( $email ): bool {
+            return (bool) is_email( $email );
+        };
+
+        $GLOBALS['phpmailer'] = $mailer; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- wp_mail() takes the object to use from this global.
+
+        return true;
+    }
+
+    /**
+     * Plain text version of a message: the heading, the body and the footer.
+     */
+    private function text_version( string $heading, string $body ): string
+    {
+        return $heading . "\n\n" . PlainText::from_html( $body );
+    }
+
+    /**
+     * Content type and, when configured, the From and Reply-To headers.
      *
      * @return array<int, string>
      */
@@ -284,6 +363,11 @@ final class Mailer
         $from = $this->from_header();
         if ( '' !== $from ) {
             $headers[] = $from;
+        }
+
+        $reply_to = (string) Settings::get( 'reply_to' );
+        if ( '' !== $reply_to && is_email( $reply_to ) ) {
+            $headers[] = 'Reply-To: ' . $reply_to;
         }
 
         return $headers;
@@ -319,6 +403,10 @@ final class Mailer
          * @param array<int, string> $keys Trigger keys.
          */
         $gated = array_merge( self::CONSENT_TRIGGERS, (array) apply_filters( self::CONSENT_TRIGGERS_FILTER, [] ) );
+
+        if ( Settings::get( 'registration_consent_required' ) ) {
+            $gated[] = UserRegisteredTrigger::KEY;
+        }
 
         if ( '' === $trigger_key || ! in_array( $trigger_key, $gated, true ) ) {
             return true;

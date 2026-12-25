@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Beziworld\ShopMarketing\Engine;
 
 use Beziworld\ShopMarketing\Engine\Contracts\ConfigurableTrigger;
+use Beziworld\ShopMarketing\Engine\Contracts\DelayedTrigger;
 use Beziworld\ShopMarketing\Repositories\FlowRepository;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -20,7 +21,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Connects registered triggers to the active flows bound to them: when a
  * trigger fires, every active flow with that trigger key starts a run. For a
  * configurable trigger, a flow starts only when the event matches the
- * settings stored in its graph under "trigger_config".
+ * settings stored in its graph under "trigger_config". A delayed trigger
+ * decides from the same settings how long the first step waits.
  */
 final class Dispatcher
 {
@@ -65,7 +67,9 @@ final class Dispatcher
                 continue;
             }
 
-            if ( $this->runner->start( $flow, $context, $subject ) > 0 ) {
+            $delay = $trigger instanceof DelayedTrigger ? max( 0, $trigger->start_delay( self::trigger_config( $flow ) ) ) : 0;
+
+            if ( $this->runner->start( $flow, $context, $subject, $delay ) > 0 ) {
                 ++$started;
             }
         }

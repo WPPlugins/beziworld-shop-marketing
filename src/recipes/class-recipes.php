@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Beziworld\ShopMarketing\Recipes;
 
 use Beziworld\ShopMarketing\Integrations\Woocommerce\CartAbandonedTrigger;
+use Beziworld\ShopMarketing\Integrations\Woocommerce\OrderUnpaidTrigger;
 use Beziworld\ShopMarketing\Integrations\Woocommerce\WoocommerceIntegration;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -67,7 +68,7 @@ final class Recipes
         return [
             'abandoned_cart' => [
                 'name'         => __( 'Abandoned cart recovery', 'beziworld-shop-marketing' ),
-                'description'  => __( 'Two reminders after a shopper leaves the checkout: one after the configured idle time, a second a day later with a single-use 10% coupon. Stops as soon as the order is placed.', 'beziworld-shop-marketing' ),
+                'description'  => __( 'Two reminders after a shopper leaves the checkout: one after the configured idle time, a second a day later with a single-use 10% coupon. Stops as soon as the order is paid or accepted.', 'beziworld-shop-marketing' ),
                 'requires_woo' => true,
                 'trigger'      => CartAbandonedTrigger::KEY,
                 'graph'        => [
@@ -126,6 +127,39 @@ final class Recipes
                                 ) . "{{trigger.items_html}}\n"
                                     . self::button( '{{steps.coupon.restore_url}}', __( 'Complete your order', 'beziworld-shop-marketing' ) ),
                                 'marketing' => true,
+                            ],
+                            'next'   => '',
+                        ],
+                    ],
+                ],
+            ],
+            'unpaid_order'   => [
+                'name'         => __( 'Unpaid order reminder', 'beziworld-shop-marketing' ),
+                'description'  => __( 'When a customer places an order but the online payment is not completed or fails, sends one message with a link to pay. Stops as soon as the order is paid or cancelled.', 'beziworld-shop-marketing' ),
+                'requires_woo' => true,
+                'trigger'      => OrderUnpaidTrigger::KEY,
+                'graph'        => [
+                    'trigger_config' => [ 'after' => '30' ],
+                    'start'          => 'pay',
+                    'nodes'          => [
+                        'pay' => [
+                            'type'   => 'action',
+                            'action' => 'send_email',
+                            'config' => [
+                                'to'        => '{{trigger.email}}',
+                                /* translators: Keep the {{trigger.order_number}} token unchanged. */
+                                'subject'   => __( 'Your order #{{trigger.order_number}} is waiting for payment', 'beziworld-shop-marketing' ),
+                                'heading'   => __( 'Complete your payment', 'beziworld-shop-marketing' ),
+                                'body'      => self::paragraphs(
+                                    [
+                                        '{{trigger.greeting}}',
+                                        /* translators: Keep the {{trigger.order_number}} token unchanged. */
+                                        __( 'We received your order #{{trigger.order_number}}, but the payment was not completed. Your products:', 'beziworld-shop-marketing' ),
+                                    ]
+                                ) . "{{trigger.items_html}}\n"
+                                    . self::button( '{{trigger.payment_url}}', __( 'Pay for the order', 'beziworld-shop-marketing' ) )
+                                    . "\n" . self::paragraphs( [ __( 'If you have already paid, please ignore this message.', 'beziworld-shop-marketing' ) ] ),
+                                'marketing' => false,
                             ],
                             'next'   => '',
                         ],
@@ -253,7 +287,7 @@ final class Recipes
                                         __( 'You can see your orders and update your details on your account page.', 'beziworld-shop-marketing' ),
                                     ]
                                 ) . self::button( '{{trigger.account_url}}', __( 'Go to your account', 'beziworld-shop-marketing' ) ),
-                                'marketing' => true,
+                                'marketing' => false,
                             ],
                             'next'   => '',
                         ],

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Beziworld\ShopMarketing\Integrations\Woocommerce;
 
 use Beziworld\ShopMarketing\Email\LinkSigner;
+use Beziworld\ShopMarketing\Engine\FlowRunner;
 use Beziworld\ShopMarketing\Repositories\CartRepository;
 use Beziworld\ShopMarketing\Repositories\EventRepository;
 use Beziworld\ShopMarketing\Repositories\FlowRepository;
@@ -39,24 +40,41 @@ if ( ! defined( 'ABSPATH' ) ) {
  * 4. The restore link in the email, valid for the cart retention period,
  *    merges the saved items into the shopper's current cart, applies the flow
  *    coupon when the link carries one and opens checkout.
- * 5. Placing an order marks the cart converted and cancels its pending
- *    reminders. A conversion with the order total is recorded for each flow
- *    whose run actually sent at least one email for the cart; a run that never
- *    reached its first email gets no credit.
+ * 5. Placing an order links the cart to it. Once the order is paid, or
+ *    accepted for payment by bank transfer or on delivery, the cart is
+ *    converted and its reminders are cancelled. While an online payment is
+ *    missing, the cart stays open. A conversion with the order total is
+ *    recorded for each flow whose run actually sent at least one email for the
+ *    cart; it is reduced by refunds and removed when the order is cancelled.
  */
 final class CartTracker
 {
     public const SESSION_KEY = 'bwsm_cart_token';
 
     /**
-     * Session counter of placed orders; part of the token, so the next cart of
-     * the same session gets a new token after an order.
+     * Session counter of finished carts; part of the token, so the next cart
+     * of the same session gets a new token.
      */
     private const GENERATION_KEY = 'bwsm_cart_generation';
 
+    /**
+     * Number of consecutive counter values tried before a time-based one.
+     */
+    private const MAX_GENERATIONS = 25;
+
+    /**
+     * Order meta: tokens of the carts the order came from.
+     */
+    public const ORDER_CARTS_META = '_bwsm_carts';
+
+    /**
+     * Order meta: runs credited with the order, run_id => flow_id.
+     */
+    public const ORDER_CONVERSIONS_META = '_bwsm_conversions';
+
     private const RESTORE_QUERY = 'bwsm_restore';
 
-    private const CLASSIC_FIELD = 'bwsm_consent';
+    public const CLASSIC_FIELD = 'bwsm_consent';
 
     private const AJAX_ACTION = 'bwsm_capture_cart';
 
@@ -79,6 +97,9 @@ final class CartTracker
         add_action( 'wp_loaded', [ $this, 'maybe_restore' ], 20 );
         add_action( 'woocommerce_checkout_order_processed', [ $this, 'convert_classic' ], 20, 3 );
         add_action( 'woocommerce_store_api_checkout_order_processed', [ $this, 'convert_order' ], 20, 1 );
+        add_action( 'woocommerce_order_status_changed', [ $this, 'follow_order_status' ], 20, 4 );
+        add_action( 'woocommerce_order_refunded', [ $this, 'update_revenue' ], 20, 1 );
+        add_filter( FlowRunner::RELEVANT_FILTER, [ $this, 'is_run_relevant' ], 10, 2 );
         add_action( 'bwsm_tick', [ $this, 'sweep' ] );
 
         if ( ! self::consent_needed() ) {
@@ -331,12 +352,23 @@ final class CartTracker
                 // Consent withdrawn: forget the cart and any reminders already scheduled.
                 $this->carts->delete_by_token( $token );
                 $this->runs->cancel_by_subject( 'cart:' . $token );
-                WC()->session->set( self::SESSION_KEY, null );
+                self::release_session();
             }
             return;
         }
 
-        if ( null === $consent && ( '' === $token || null === $this->carts->find_by_token( $token ) ) ) {
+        $cart = '' === $token ? null : $this->carts->find_by_token( $token );
+
+        if ( null !== $cart && CartRepository::STATUS_CONVERTED === $cart->status ) {
+            // The previous cart was bought; this is the next one.
+            $cart  = null;
+            $token = '';
+        } elseif ( null === $cart && '' !== $token && [] !== $this->runs->for_subject( 'cart:' . $token ) ) {
+            // The saved cart is gone but had a sequence; a new cart needs its own.
+            $token = '';
+        }
+
+        if ( null === $consent && null === $cart ) {
             return;
         }
 
@@ -350,7 +382,7 @@ final class CartTracker
 
         if ( '' === $token ) {
             WC()->session->set_customer_session_cookie( true );
-            $token = self::session_token();
+            $token = $this->session_token();
             WC()->session->set( self::SESSION_KEY, $token );
         }
 
@@ -377,8 +409,12 @@ final class CartTracker
         }
 
         if ( WC()->cart->is_empty() ) {
-            $this->carts->delete_by_token( $token );
-            $this->runs->cancel_by_subject( 'cart:' . $token );
+            // The cart is emptied on the way to the payment page too; a cart linked to an order waits for its result.
+            if ( (int) $cart->order_id < 1 ) {
+                $this->carts->delete_by_token( $token );
+                $this->runs->cancel_by_subject( 'cart:' . $token );
+            }
+            self::release_session();
             return;
         }
 
@@ -390,16 +426,46 @@ final class CartTracker
     }
 
     /**
-     * The cart token of the current session.
+     * A token for a new cart of the current session.
      *
      * Derived from the WooCommerce customer session rather than random, so two
      * checkout requests sent at the same moment (the block checkout does that)
      * arrive at the same token and update one cart instead of creating two.
+     *
+     * The session of a logged-in customer always has the same ID, but its
+     * counter is lost when the session expires. The counter is therefore moved
+     * past every token that belongs to a finished cart or already had a
+     * reminder sequence.
      */
-    private static function session_token(): string
+    private function session_token(): string
     {
         $generation = (int) WC()->session->get( self::GENERATION_KEY, 0 );
+        $token      = self::token_for( $generation );
 
+        for ( $tries = 1; ! $this->is_token_free( $token ); $tries++ ) {
+            $generation = self::MAX_GENERATIONS === $tries ? time() : $generation + 1;
+            $token      = self::token_for( $generation );
+        }
+
+        WC()->session->set( self::GENERATION_KEY, $generation );
+
+        return $token;
+    }
+
+    /**
+     * Whether a token is unused or belongs to an open cart that was not
+     * ordered and had no reminders.
+     */
+    private function is_token_free( string $token ): bool
+    {
+        $cart = $this->carts->find_by_token( $token );
+
+        return ( null === $cart || ( CartRepository::STATUS_ACTIVE === $cart->status && (int) $cart->order_id < 1 ) )
+            && [] === $this->runs->for_subject( 'cart:' . $token );
+    }
+
+    private static function token_for( int $generation ): string
+    {
         return substr( hash_hmac( 'sha256', WC()->session->get_customer_id() . '|' . $generation, wp_salt( 'auth' ) . 'bwsm-cart' ), 0, 32 );
     }
 
@@ -510,6 +576,11 @@ final class CartTracker
     /**
      * Mark idle carts abandoned and fire the trigger for each of them.
      *
+     * A cart whose order was paid is closed instead, and a cart whose order
+     * already has a payment reminder fires no trigger, so the shopper does not
+     * get two messages about the same purchase. When the same shopper left an
+     * older cart, its remaining reminders are cancelled: one sequence at a time.
+     *
      * @return int Number of carts marked abandoned.
      */
     public function sweep(): int
@@ -522,11 +593,28 @@ final class CartTracker
         $count  = 0;
 
         foreach ( $this->carts->idle_since( $cutoff, 50 ) as $cart ) {
+            $order = (int) $cart->order_id > 0 ? wc_get_order( (int) $cart->order_id ) : null;
+
+            if ( $order instanceof WC_Order && $order->has_status( self::closing_statuses( $order ) ) ) {
+                $this->carts->mark_converted( (string) $cart->token, $order->get_id() );
+                continue;
+            }
+
             if ( ! $this->carts->mark_abandoned( (string) $cart->token ) ) {
                 continue;
             }
 
             ++$count;
+
+            if ( $order instanceof WC_Order && $this->has_payment_reminder( $order ) ) {
+                continue;
+            }
+
+            foreach ( $this->carts->pending_for_email( (string) $cart->email ) as $other ) {
+                if ( (int) $other->id < (int) $cart->id ) {
+                    $this->runs->cancel_by_subject( 'cart:' . $other->token );
+                }
+            }
 
             // Translated trigger fields such as the greeting use the shopper's language.
             $locale   = (string) $cart->locale;
@@ -772,15 +860,15 @@ final class CartTracker
             // The checkout request was verified by WooCommerce before this hook fires.
             $consent = is_array( $posted_data ) && ! empty( $posted_data[ self::CLASSIC_FIELD ] );
             OrderData::record_consent( $order, $consent, OrderData::SOURCE_CLASSIC );
-            $order->save();
 
             $this->convert_order( $order );
         }
     }
 
     /**
-     * An order was placed: record consent, close the cart and attribute revenue
-     * to the flows that sent at least one email about the cart.
+     * An order was placed: record the consent and link the shopper's carts to
+     * the order. The carts are closed right away when the order is already
+     * paid or accepted, otherwise by the later status change.
      *
      * @param WC_Order $order
      */
@@ -792,26 +880,127 @@ final class CartTracker
 
         if ( '' === (string) $order->get_meta( OrderData::CONSENT_META ) ) {
             OrderData::record_consent( $order, $this->order_block_consent( $order ), OrderData::SOURCE_BLOCK );
-            $order->save();
+        }
+
+        if ( '' === (string) $order->get_meta( OrderData::LOCALE_META ) ) {
+            $order->update_meta_data( OrderData::LOCALE_META, determine_locale() );
         }
 
         $tokens = [];
 
-        if ( function_exists( 'WC' ) && null !== WC()->session ) {
-            $session_token = (string) WC()->session->get( self::SESSION_KEY, '' );
-            if ( '' !== $session_token ) {
-                $tokens[] = $session_token;
-            }
-            WC()->session->set( self::SESSION_KEY, null );
-            WC()->session->set( self::GENERATION_KEY, (int) WC()->session->get( self::GENERATION_KEY, 0 ) + 1 );
+        $session_token = self::current_token();
+        if ( '' !== $session_token ) {
+            $tokens[] = $session_token;
         }
 
-        // Carts left by the same shopper on another device are closed as well.
+        // Carts left by the same shopper on another device belong to the order as well.
         foreach ( $this->carts->pending_for_email( (string) $order->get_billing_email() ) as $pending ) {
             $tokens[] = (string) $pending->token;
         }
 
-        foreach ( array_unique( $tokens ) as $token ) {
+        $tokens = array_values( array_unique( $tokens ) );
+        foreach ( $tokens as $token ) {
+            $this->carts->link_order( $token, $order->get_id() );
+        }
+
+        $order->update_meta_data( self::ORDER_CARTS_META, $tokens );
+        $order->save();
+
+        if ( $order->has_status( self::closing_statuses( $order ) ) ) {
+            $this->close_carts( $order );
+        }
+    }
+
+    /**
+     * Follow the order: close its carts once it is paid or accepted, and take
+     * a conversion back when the order is refunded, cancelled or fails.
+     *
+     * @param int           $order_id
+     * @param string        $from
+     * @param string        $to
+     * @param WC_Order|null $order
+     */
+    public function follow_order_status( $order_id, $from = '', $to = '', $order = null ): void
+    {
+        $order = $order instanceof WC_Order ? $order : wc_get_order( (int) $order_id );
+        if ( ! $order instanceof WC_Order ) {
+            return;
+        }
+
+        if ( in_array( (string) $to, self::closing_statuses( $order ), true ) ) {
+            $this->close_carts( $order );
+        } elseif ( in_array( (string) $to, [ 'refunded', 'cancelled', 'failed' ], true ) ) {
+            foreach ( array_keys( self::conversions( $order ) ) as $run_id ) {
+                $this->events->delete_for_step( (int) $run_id, '', EventRepository::TYPE_CONVERSION );
+            }
+        }
+    }
+
+    /**
+     * A refund was added: the credited revenue is what the shop keeps.
+     *
+     * @param int $order_id
+     */
+    public function update_revenue( $order_id ): void
+    {
+        $order = wc_get_order( (int) $order_id );
+        if ( ! $order instanceof WC_Order ) {
+            return;
+        }
+
+        foreach ( array_keys( self::conversions( $order ) ) as $run_id ) {
+            $this->events->update_amount( (int) $run_id, EventRepository::TYPE_CONVERSION, self::revenue( $order ) );
+        }
+    }
+
+    /**
+     * Whether a cart reminder is still needed when its next step is due.
+     *
+     * The status change of an order cancels the reminders itself; this is the
+     * last check before a message leaves. While the "order is not paid" flow
+     * looks after the order, the cart sequence gives way to it.
+     *
+     * @param mixed  $relevant
+     * @param object $run Row from the runs table.
+     */
+    public function is_run_relevant( $relevant, $run ): bool
+    {
+        if ( ! $relevant ) {
+            return false;
+        }
+
+        $subject = (string) $run->subject;
+        if ( 0 !== strpos( $subject, 'cart:' ) ) {
+            return true;
+        }
+
+        $cart = $this->carts->find_by_token( substr( $subject, 5 ) );
+        if ( null === $cart ) {
+            return true;
+        }
+
+        if ( CartRepository::STATUS_CONVERTED === $cart->status ) {
+            return false;
+        }
+
+        $order = (int) $cart->order_id > 0 ? wc_get_order( (int) $cart->order_id ) : null;
+
+        return ! $order instanceof WC_Order
+            || ( ! $order->has_status( self::closing_statuses( $order ) ) && ! $this->has_payment_reminder( $order ) );
+    }
+
+    /**
+     * Close the carts of an order, cancel their reminders and credit the
+     * revenue once to each flow whose run emailed the shopper.
+     */
+    private function close_carts( WC_Order $order ): void
+    {
+        $tokens      = $order->get_meta( self::ORDER_CARTS_META );
+        $tokens      = is_array( $tokens ) ? array_map( 'strval', $tokens ) : [];
+        $conversions = self::conversions( $order );
+        $before      = $conversions;
+
+        foreach ( $tokens as $token ) {
             $cart = $this->carts->find_by_token( $token );
             if ( null === $cart || CartRepository::STATUS_CONVERTED === $cart->status ) {
                 continue;
@@ -819,21 +1008,105 @@ final class CartTracker
 
             $subject = 'cart:' . $token;
 
-            // Revenue is credited once per flow, and only to a flow whose run emailed the shopper about this cart.
             if ( CartRepository::STATUS_ABANDONED === $cart->status ) {
-                $credited = [];
-                foreach ( $this->runs->for_subject( $subject ) as $run ) {
-                    if ( isset( $credited[ (int) $run->flow_id ] ) || ! $this->events->exists_for_run( (int) $run->id, EventRepository::TYPE_SENT ) ) {
-                        continue;
-                    }
-                    $credited[ (int) $run->flow_id ] = true;
-                    $this->events->record( (int) $run->flow_id, (int) $run->id, '', EventRepository::TYPE_CONVERSION, '', (float) $order->get_total() );
-                }
+                $conversions = $this->credit( $conversions, $subject );
             }
 
             $this->runs->cancel_by_subject( $subject );
             $this->carts->mark_converted( $token, $order->get_id() );
         }
+
+        $conversions = $this->credit( $conversions, OrderUnpaidTrigger::subject( $order->get_id() ) );
+
+        foreach ( $conversions as $run_id => $flow_id ) {
+            if ( ! $this->events->exists_for_run( (int) $run_id, EventRepository::TYPE_CONVERSION ) ) {
+                $this->events->record( (int) $flow_id, (int) $run_id, '', EventRepository::TYPE_CONVERSION, '', self::revenue( $order ) );
+            }
+        }
+
+        if ( $conversions !== $before ) {
+            $order->update_meta_data( self::ORDER_CONVERSIONS_META, $conversions );
+            $order->save_meta_data();
+        }
+
+        if ( in_array( self::current_token(), $tokens, true ) ) {
+            self::release_session();
+        }
+    }
+
+    /**
+     * Add the runs about a subject that sent an email, one per flow.
+     *
+     * @param array<int, int> $conversions run_id => flow_id.
+     * @return array<int, int>
+     */
+    private function credit( array $conversions, string $subject ): array
+    {
+        foreach ( $this->runs->for_subject( $subject ) as $run ) {
+            if ( in_array( (int) $run->flow_id, $conversions, true ) || ! $this->events->exists_for_run( (int) $run->id, EventRepository::TYPE_SENT ) ) {
+                continue;
+            }
+            $conversions[ (int) $run->id ] = (int) $run->flow_id;
+        }
+
+        return $conversions;
+    }
+
+    /**
+     * Runs credited with an order.
+     *
+     * @return array<int, int> run_id => flow_id.
+     */
+    private static function conversions( WC_Order $order ): array
+    {
+        $stored = $order->get_meta( self::ORDER_CONVERSIONS_META );
+
+        return is_array( $stored ) ? array_map( 'intval', $stored ) : [];
+    }
+
+    private static function revenue( WC_Order $order ): float
+    {
+        return max( 0.0, (float) $order->get_total() - (float) $order->get_total_refunded() );
+    }
+
+    /**
+     * Order statuses that end a cart sequence: the order is paid, or accepted
+     * for a payment made outside the checkout. An order waiting for an online
+     * payment is not a recovered cart yet.
+     *
+     * @return array<int, string> Statuses without the "wc-" prefix.
+     */
+    private static function closing_statuses( WC_Order $order ): array
+    {
+        /**
+         * Filters the order statuses that close the shopper's saved carts.
+         *
+         * @param array<int, string> $statuses Statuses without the "wc-" prefix.
+         * @param WC_Order           $order    The order.
+         */
+        return (array) apply_filters( 'bwsm_cart_closing_statuses', array_values( array_unique( array_merge( [ 'on-hold' ], wc_get_is_paid_statuses() ) ) ), $order );
+    }
+
+    private function has_payment_reminder( WC_Order $order ): bool
+    {
+        return [] !== $this->runs->for_subject( OrderUnpaidTrigger::subject( $order->get_id() ) );
+    }
+
+    /**
+     * Cart token kept in the session, or an empty string.
+     */
+    private static function current_token(): string
+    {
+        return function_exists( 'WC' ) && null !== WC()->session ? (string) WC()->session->get( self::SESSION_KEY, '' ) : '';
+    }
+
+    /**
+     * Detach the session from its cart, so the next one gets a new token.
+     */
+    private static function release_session(): void
+    {
+        WC()->session->set( self::SESSION_KEY, null );
+        WC()->session->set( self::GENERATION_KEY, (int) WC()->session->get( self::GENERATION_KEY, 0 ) + 1 );
     }
 
     private function order_block_consent( WC_Order $order ): bool
