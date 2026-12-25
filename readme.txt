@@ -4,7 +4,7 @@ Tags: abandoned cart, cart abandonment, email marketing, review request, woocomm
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.6.0
+Stable tag: 0.6.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,12 @@ By default flows, statistics, saved carts and the unsubscribe list are kept, so 
 
 == Changelog ==
 
+= 0.6.1 =
+* Improved: even spacing between cards, sections, fields and buttons on every screen of the plugin, also on phones.
+* Improved: on narrow screens tables scroll inside their card and the tab of the open screen scrolls into view.
+* Fixed: headings, descriptions and fields in the step settings of the flow editor touched each other.
+* Fixed: the first column of the flow list was too narrow on phones.
+
 = 0.6.0 =
 * New: trigger "Order is not paid" and recipe "Unpaid order reminder": one message with a payment link when an online payment is not completed or fails. No flow is created or activated by the update.
 * New: Queue screen with waiting, overdue and failed runs, the reason of each failure and buttons to retry or dismiss.
@@ -204,6 +210,9 @@ By default flows, statistics, saved carts and the unsubscribe list are kept, so 
 * Initial release: the automation engine, custom tables, REST API, WP-CLI commands and an overview screen.
 
 == Upgrade Notice ==
+
+= 0.6.1 =
+Even spacing on every screen of the plugin and better layouts on phones. Settings and data stay as they are.
 
 = 0.6.0 =
 Repairs one-click unsubscribe, duplicate messages and carts of logged-in customers. Adds unpaid order reminders, a queue screen and an hourly limit. Orders waiting for payment no longer stop cart reminders. If your welcome email contains offers, see New accounts in the settings.

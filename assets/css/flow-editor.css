@@ -330,7 +330,7 @@
 	margin-bottom: 6px;
 }
 
-.bwsm-trigger__desc {
+.bw-ui .bwsm-trigger .bwsm-trigger__desc {
 	margin: 8px 0 0;
 	color: var(--bw-muted);
 	font-size: 12px;
@@ -585,4 +585,30 @@
 	height: 70vh;
 	border: 1px solid;
 	border-radius: 4px;
+}
+
+/* The table scrolls sideways on phones; the flow name keeps a readable width. */
+@media (max-width: 782px) {
+	.bwsm-flows th:first-child,
+	.bwsm-flows td:first-child {
+		min-width: 190px;
+	}
+}
+
+.bw-ui .bwsm-inspector h2 + p,
+.bw-ui .bwsm-inspector__empty > p + p {
+	margin-top: 8px;
+}
+
+.bw-ui.bw-ui--wp .bwsm-inspector .bwsm-inspector__body > h2 {
+	margin-bottom: 12px;
+}
+
+.bw-ui .bwsm-inspector__body > p {
+	margin: 0 0 16px;
+}
+
+.bw-ui .bwsm-inspector .components-base-control__help,
+.bw-ui .bwsm-inspector .bwsm-field > p {
+	margin: 6px 0 0;
 }

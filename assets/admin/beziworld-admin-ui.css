@@ -47,6 +47,8 @@
 	--bw-space-3: 12px;
 	--bw-space-4: 16px;
 	--bw-space-5: 24px;
+	/* Distance between neighbouring cards, in stacks, grids and split layouts. */
+	--bw-card-gap: 24px;
 
 	color-scheme: dark;
 	position: relative;
@@ -224,7 +226,7 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin-top: 3px;
+	margin-top: 6px;
 	color: var(--bw-muted);
 	font-size: 12.5px;
 }
@@ -335,7 +337,7 @@
 }
 
 .bw-card + .bw-card {
-	margin-top: var(--bw-space-4);
+	margin-top: var(--bw-card-gap);
 }
 
 .bw-card__head {
@@ -616,7 +618,7 @@
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 	align-items: start;
-	gap: var(--bw-space-4);
+	gap: var(--bw-card-gap);
 }
 
 /* Switch */
@@ -1316,7 +1318,7 @@
 .bw-ui.bw-ui--wp .bw-body {
 	display: flex;
 	flex-direction: column;
-	gap: var(--bw-space-4);
+	gap: var(--bw-card-gap);
 	min-width: 0;
 }
 
@@ -2500,7 +2502,7 @@
 .bw-split {
 	display: grid;
 	grid-template-columns: 240px minmax(0, 1fr);
-	gap: var(--bw-space-4);
+	gap: var(--bw-card-gap);
 	align-items: start;
 }
 
@@ -2509,7 +2511,7 @@
 	top: 46px;
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
+	gap: var(--bw-space-1);
 	margin: 0;
 	padding: var(--bw-space-2);
 	border: 1px solid var(--bw-line);
@@ -2521,8 +2523,14 @@
 .bw-split__content {
 	display: flex;
 	flex-direction: column;
-	gap: var(--bw-space-4);
+	gap: var(--bw-card-gap);
 	min-width: 0;
+}
+
+/* The column gap already separates the cards; their stacking margin would double it. */
+.bw-ui .bw-split__content > .bw-card + .bw-card,
+.bw-ui .bw-split__content > .bw-card + .bw-savebar {
+	margin-top: 0;
 }
 
 .bw-ui .bw-split__nav > a,
@@ -2563,6 +2571,9 @@
 .bw-ui .bw-split__nav > [aria-current="page"],
 .bw-ui .bw-split__nav > [aria-selected="true"],
 .bw-ui .bw-split__nav > .is-active,
+.bw-ui .bw-split__nav > [aria-current="page"]:hover,
+.bw-ui .bw-split__nav > [aria-selected="true"]:hover,
+.bw-ui .bw-split__nav > .is-active:hover,
 .bw-ui.bw-ui--wp .bw-split__nav > .nav-tab-active,
 .bw-ui.bw-ui--wp .bw-split__nav > .nav-tab-active:hover {
 	background: linear-gradient(100deg, var(--bw-cyan), var(--bw-mint));
@@ -2636,4 +2647,190 @@
 .bw-ui.bw-ui--wp .bw-body .bw-card > :where(:not(input[type="hidden"], script, style, template, .bw-eyebrow, div:empty, span:empty, p:empty) ~ :is(h2, h3):not(.bw-card__title)),
 .bw-ui.bw-ui--wp .bw-body .bw-card > form:where(:has(> :is(p, table, h2, h3, ul, ol, fieldset))) > :where(:not(input[type="hidden"], script, style, template, div:empty, span:empty, p:empty) ~ :is(h2, h3)) {
 	margin-top: var(--bw-space-5);
+}
+
+/* On wide screens a long row of tabs continues in the next line, so no tab is cut off. */
+@media (min-width: 783px) {
+	.bw-ui .bw-tabs {
+		flex-wrap: wrap;
+		border-radius: 24px;
+	}
+}
+
+@media (max-width: 782px) {
+	.bw-ui {
+		--bw-card-gap: 16px;
+	}
+
+	/* A save bar with several actions wraps instead of leaving the screen. */
+	.bw-ui .bw-savebar {
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: var(--bw-space-2);
+	}
+}
+
+/* Core buttons that share a paragraph keep a visible gap, also between wrapped lines. */
+.bw-ui.bw-ui--wp p:where(:has(> .button + .button)) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bw-space-2);
+}
+
+.bw-ui.bw-ui--wp .tablenav .pagination-links {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+/* A number or selection keeps its distance from the unit or link that follows it. */
+.bw-ui.bw-ui--wp .form-table td > :is(input[type="number"], .small-text, select):not(:last-child) {
+	margin-right: var(--bw-space-2);
+}
+
+/* Help printed after a control starts on its own line below it. */
+.bw-ui.bw-ui--wp .form-table td > :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) ~ span.description {
+	display: block;
+	margin-top: 6px;
+}
+
+/* Long check box labels wrap beside the box, not underneath it. */
+.bw-ui.bw-ui--wp .form-table td label:not([class]):has(> :is(input[type="checkbox"], input[type="radio"]):first-child) {
+	position: relative;
+	display: inline-block;
+	padding-left: var(--bw-space-5);
+}
+
+.bw-ui.bw-ui--wp .form-table td label:not([class]) > :is(input[type="checkbox"], input[type="radio"]):first-child {
+	position: absolute;
+	top: 0.75em;
+	left: 0;
+	margin: 0;
+	transform: translateY(-50%);
+}
+
+/* Bank details of the About screen: the copy button does not touch the number. */
+.bw-ui .bw-card [class*="about-bank"] {
+	gap: var(--bw-space-3) var(--bw-space-4);
+}
+
+.bw-ui .bw-card [class*="about-bank"] dd:has(> .bw-btn) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--bw-space-2);
+}
+
+@media (max-width: 782px) {
+	.bw-ui .bw-card [class*="about-bank"] {
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--bw-space-1);
+	}
+
+	.bw-ui .bw-card [class*="about-bank"] dd {
+		margin-bottom: var(--bw-space-3);
+	}
+}
+
+/* Controls in scrolling tables keep a usable width. */
+.bw-ui .bw-table td > .bw-select {
+	min-width: 160px;
+}
+
+.bw-ui .bw-table td > .bw-input {
+	min-width: 96px;
+}
+
+/*
+ * Plain admin tables have no primary column, which the stacked layout of core
+ * relies on. On narrow screens they stay tables and scroll inside their frame.
+ */
+@media (max-width: 782px) {
+	.bw-ui.bw-ui--wp .widefat:not(:has(.column-primary)) {
+		display: block;
+		max-width: 100%;
+		overflow-x: auto;
+	}
+
+	.bw-ui.bw-ui--wp .widefat:not(:has(.column-primary)) tr {
+		display: table-row;
+	}
+
+	.bw-ui.bw-ui--wp .widefat:not(:has(.column-primary)) tr:not(.inline-edit-row):not(.no-items) > :is(td, th):not(.hidden) {
+		display: table-cell;
+		width: auto !important;
+		padding: 11px 12px;
+		vertical-align: middle;
+	}
+
+	.bw-ui.bw-ui--wp .widefat:not(:has(.column-primary)) tr:not(.inline-edit-row):not(.no-items) > td::before {
+		content: none;
+	}
+
+	.bw-ui.bw-ui--wp .widefat:not(:has(.column-primary)) thead tr > :is(td, th) {
+		white-space: nowrap;
+	}
+}
+
+/* Help printed right after a check box wraps beside the box as well. */
+.bw-ui.bw-ui--wp .form-table td > input[type="checkbox"]:first-child + span.description {
+	display: inline-block;
+	max-width: calc(100% - 32px);
+	vertical-align: top;
+}
+
+/* The save strip of a stacked form keeps the distance of a card. */
+.bw-ui form > .bw-card + .bw-savebar {
+	margin-top: var(--bw-card-gap);
+}
+
+/* Paragraph rules of the PHP screens do not restyle the label above a title. */
+.bw-ui.bw-ui--wp .bw-card p.bw-eyebrow {
+	margin: 0 0 8px;
+	font: 600 11px/1 var(--bw-mono);
+	color: var(--bw-cyan);
+}
+
+/* Lines inside a code block carry no background of their own. */
+.bw-ui.bw-ui--wp .bw-card pre code {
+	padding: 0;
+	background: none;
+}
+
+/* Native file fields follow the button style of the kit. */
+.bw-ui.bw-ui--wp input[type="file"]:not([hidden]) {
+	max-width: 100%;
+	color: var(--bw-muted);
+	font: 400 13px/1.4 var(--bw-font);
+}
+
+.bw-ui.bw-ui--wp input[type="file"]::file-selector-button {
+	min-height: var(--bw-control-h-sm);
+	margin: 0 var(--bw-space-3) 0 0;
+	padding: 0 var(--bw-space-4);
+	border: 1px solid var(--bw-line-strong);
+	border-radius: 999px;
+	background: var(--bw-surface-2);
+	color: var(--bw-ink);
+	font: 600 13px/1.2 var(--bw-font);
+	cursor: pointer;
+}
+
+@media (max-width: 782px) {
+	/* The Screen Options and Help tabs of core sit above the header, not on it. */
+	#screen-meta-links:has(.show-settings) ~ .bw-ui .bw-header,
+	#screen-meta-links:has(.show-settings) ~ * .bw-ui .bw-header {
+		margin-top: 32px;
+	}
+
+	/* Hints in scrolling tables stay readable instead of forming a thin column. */
+	.bw-ui .bw-table-wrap td[class*="-muted"]:not(:empty) {
+		min-width: 220px;
+	}
+}
+
+/* Switches listed side by side need more room between them than chips. */
+.bw-ui .bw-checklist:has(> .bw-switch) {
+	gap: var(--bw-space-2) var(--bw-space-5);
 }

@@ -3,8 +3,9 @@
  *
  * Applies the theme remembered in this browser to every kit root that names a
  * storage key (data-bw-theme-key) and cycles the theme with the header toggle
- * (dark, light, auto). The screen is fully usable without this script: it then
- * stays in the theme printed by the server.
+ * (dark, light, auto). It also scrolls rows of tabs that do not fit, so that the
+ * current tab is in view. The screen is fully usable without this script: it
+ * then stays in the theme printed by the server.
  */
 ( function () {
 	'use strict';
@@ -84,5 +85,24 @@
 		}
 	} );
 
+	/**
+	 * Scrolls every tab row horizontally until its current tab is visible.
+	 * Only the row moves; the page keeps its position.
+	 */
+	function revealTabs() {
+		var current = document.querySelectorAll( '.bw-ui .bw-tabs > [aria-current="page"], .bw-ui .bw-tabs > .nav-tab-active, .bw-ui .bw-split__nav > [aria-current="page"], .bw-ui .bw-split__nav > [aria-selected="true"], .bw-ui .bw-split__nav > .is-active, .bw-ui .bw-split__nav > .nav-tab-active' );
+		for ( var i = 0; i < current.length; i++ ) {
+			var row = current[ i ].parentNode;
+			if ( row.scrollWidth > row.clientWidth ) {
+				var tab = current[ i ].getBoundingClientRect();
+				var box = row.getBoundingClientRect();
+				row.scrollLeft += tab.left - box.left - ( box.width - tab.width ) / 2;
+			}
+		}
+	}
+
 	init();
+	revealTabs();
+	window.addEventListener( 'load', revealTabs );
+	window.addEventListener( 'resize', revealTabs );
 }() );
